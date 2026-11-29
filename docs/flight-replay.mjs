@@ -1,3 +1,4 @@
+import {createFlightTrail} from './flight-trail.mjs';
 // Rendering history of a single run. The course is static scenery shared with
 // the renderer. The poses, gate scores, velocity and canopy state used during
 // playback are copied out of the live flight.
@@ -36,6 +37,7 @@ function simTime(f){
 }
 
 export function createFlightReplay(){
+  const trail=createFlightTrail();
   let frames=[],gateScores=[],context=null;
   let recording=false,complete=false,time=0,origin=0,spacing=interval,nextDue=0;
   const defaultPose={};
@@ -44,6 +46,7 @@ export function createFlightReplay(){
   const buffers=new WeakMap();
 
   function clear(){
+    trail.clear();
     frames=[];gateScores=[];context=null;
     recording=false;complete=false;time=0;origin=0;spacing=interval;nextDue=0;
   }
@@ -140,5 +143,9 @@ export function createFlightReplay(){
     return pose;
   }
 
-  return {begin,record,finish,clear,sample,get duration(){return time;},get available(){return complete;}};
+  function recordTrail(mask,anchor){
+    if(recording)trail.record(time,mask,anchor);
+  }
+
+  return {begin,record,finish,clear,sample,recordTrail,trail,get duration(){return time;},get available(){return complete;}};
 }

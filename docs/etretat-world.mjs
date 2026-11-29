@@ -22,7 +22,7 @@ function chalkMaterial(shore,light){
   map.needsUpdate=true;
   const material=new THREE.MeshBasicMaterial({map});
   material.onBeforeCompile=shader=>{
-    Object.assign(shader.uniforms,light,{coastShore:{value:shore}});
+    Object.assign(shader.uniforms,light,{coastShore:{value:shore},coastWaterLevel:{value:waterLevel}});
     shader.vertexShader=shader.vertexShader
       .replace('#include <common>','#include <common>\nvarying vec3 coastPoint; varying vec3 coastNormal;')
       .replace('#include <begin_vertex>','#include <begin_vertex>\ncoastPoint = position; coastNormal = normal;');
@@ -32,6 +32,7 @@ function chalkMaterial(shore,light){
 varying vec3 coastPoint;
 varying vec3 coastNormal;
 uniform sampler2D coastShore;
+uniform float coastWaterLevel;
 uniform vec3 coastSun;
 uniform vec3 coastHorizon;
 
@@ -114,6 +115,8 @@ float chalkNoise(vec2 samplePoint) {
         float seaAir = 1.0 - smoothstep(12.0, 155.0, coastPoint.y);
         vec3 haze = coastHorizon * vec3(.75, .89, 1.02);
         diffuseColor.rgb = mix(land, haze, depthFade * (.36 + .13 * seaAir));
+        // Tiles straddling sea level must never contribute land pixels below it.
+        if (coastPoint.y <= coastWaterLevel) discard;
       `);
   };
   return material;
@@ -123,7 +126,7 @@ function ocean(clock,shore,light){
   const geometry=new THREE.PlaneGeometry(18000,18000);
   geometry.rotateX(-Math.PI/2);
   // Associate the shared lookup with the material so world disposal releases it.
-  const material=new THREE.MeshBasicMaterial({color:'#426e80',map:shore});
+  const material=new THREE.MeshBasicMaterial({color:'#426e80',map:shore,polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:2});
   material.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,light,{coastTime:clock,coastWaterLevel:{value:waterLevel}});
     shader.vertexShader=shader.vertexShader
@@ -159,13 +162,15 @@ function ocean(clock,shore,light){
         float swirl = .57 * sin(dot(coastSea, vec2(.14, -.16)) + .33 * coastTime)
                     + .43 * sin(dot(coastSea, vec2(.31, .35)) - .27 * coastTime);
         float phase = .71 * shoreMetres + 1.39 * coastTime + 1.1 * swirl;
-        float crest = smoothstep(.66, .98, .5 + .5 * sin(phase));
+        // Unresolved crests settle into a low wash instead of flashing between pixels.
+        float foamDetail = 1.0 - smoothstep(.36, 1.9, fwidth(phase));
+        float crest = mix(.20, smoothstep(.58, .97, .5 + .5 * sin(phase)), foamDetail);
         float fragments = smoothstep(-.56, .67, swirl + .23 * wave);
         float width = 7.4 + 3.1 * (.5 + .5 * sin(dot(coastSea, vec2(.043, -.067))));
         float breakers = crest * (.22 + .78 * fragments) * (1.0 - smoothstep(1.2, width, shoreMetres));
         float wash = (.30 + .70 * fragments) * (1.0 - smoothstep(.95, 3.6 + swirl, shoreMetres));
         float fade = 1.0 - smoothstep(.55, 2.5, fwidth(shoreMetres));
-        float foam = max(.81 * breakers, .58 * wash) * shoreFade * fade;
+        float foam = (.67 * breakers + .43 * wash * (1.0 - breakers)) * shoreFade * fade;
         diffuseColor.rgb = mix(water, vec3(.76, .85, .824), foam);
       `);
   };

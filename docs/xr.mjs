@@ -55,9 +55,10 @@ export function createXR({ renderer, viewMount, camera, flight, start, pause, de
   const trialSources=[null,null];
   let probing=false, measuredSpan=false, trialStage='', previewClock=0, previewKey='';
   const neutralWings = { leftOpen:0, rightOpen:0, leftRise:0, rightRise:0, leftSweep:0, rightSweep:0, leftArmAngle:undefined, rightArmAngle:undefined, leftArmDepth:undefined, rightArmDepth:undefined, wingArea:undefined };
-  const output = { turn: 0, pitch: 0, wingDriven: false, ...neutralWings };
+  const output = { turn: 0, pitch: 0, smokeMask: 0, wingDriven: false, ...neutralWings };
   const sticks = createStickGesture();
-  const triggers = new Set(), grips = new Set();
+  const triggers = new Set(), grips = new Set(), smokeTriggers = new Set();
+  let smokeTaps=0;
   const hudAnchor=createDisplayAnchor(), menuAnchor=createMenuAnchor(), head=createHeadControl();
   const preview={...output,armTurn:0,assist:0,headPitch:0,headRoll:0,pitchDeg:0,rollDeg:0};
   const headCalibration=createHeadCalibration(head,getSettings,setSetting);
@@ -81,7 +82,9 @@ export function createXR({ renderer, viewMount, camera, flight, start, pause, de
   let headOrigin = true, calibrated = false, twoHands = false, mask = 0, connectedMask = 0;
   let visible = false, phaseKey = '', hudClock = 0;
   const clearInput = () => {
-    output.turn = output.pitch = 0;
+    output.turn = output.pitch = output.smokeMask = 0;
+    smokeTriggers.clear();
+    smokeTaps=0;
     head.clear();
     output.wingDriven = false;
     Object.assign(output, neutralWings);
@@ -214,31 +217,37 @@ export function createXR({ renderer, viewMount, camera, flight, start, pause, de
   }
   function releaseTrigger(event) {
     triggers.delete(event.inputSource);
+    smokeTriggers.delete(event.inputSource);
   }
   function trigger(event) {
-    const alreadyDown = triggers.size > 0;
-    triggers.add(event.inputSource);
-    if (alreadyDown || !live || !visible || session.visibilityState?.startsWith('visible-blurred') || session.visibilityState === 'hidden') return;
-    if(replayState()){toggleReplayPause?.();return;}
-    if (!mask || impactLocked() || loadingCourse()) return;
+    const source=event.inputSource;
+    const alreadyDown=triggers.size>0;
+    triggers.add(source);
+    if(!live || !visible || session.visibilityState?.startsWith('visible-blurred') || session.visibilityState==='hidden')return;
+    if(replayState()){
+      if(!alreadyDown)toggleReplayPause?.();
+      return;
+    }
+    if(!mask || impactLocked() || loadingCourse())return;
     board.context(f().phase,f().course.id);
-    if (board.active || !airborne(f())) {
-      const wasPreviewing=board.previewingHead;
-      const action=board.choose();
-      if(!wasPreviewing && board.previewingHead)menuAnchor.reset();
-      if(action==='replay'){
-        clearInput();sticks.reset();onStopHaptics?.();
-        startReplay?.();
+    if(airborne(f()) && !board.active){
+      const bit=source.handedness==='left'?1:source.handedness==='right'?2:0;
+      if(bit && source.gripSpace && !source.hand && !smokeTriggers.has(source)){
+        smokeTriggers.add(source);
+        smokeTaps|=bit;
       }
-      else if(action==='next')cycleCourse(1);
-      else if(action==='start')launchOrResume();
       return;
     }
-    if (f().phase === 'canopy') {
-      if (f().canopy.open >= 1) finishCanopy();
-      return;
+    if(alreadyDown)return;
+    const wasPreviewing=board.previewingHead;
+    const action=board.choose();
+    if(!wasPreviewing && board.previewingHead)menuAnchor.reset();
+    if(action==='replay'){
+      clearInput();sticks.reset();onStopHaptics?.();
+      startReplay?.();
     }
-
+    else if(action==='next')cycleCourse(1);
+    else if(action==='start')launchOrResume();
   }
   function releaseGrip(event){grips.delete(event.inputSource);}
   function squeeze(event) {
@@ -309,7 +318,7 @@ export function createXR({ renderer, viewMount, camera, flight, start, pause, de
     endPreview();
     measuredSpan=false;
     sticks.reset();
-    triggers.clear();grips.clear();pairedFlight=false;missingTime=0;calibratedSources.fill(null);hudAnchor.reset();menuAnchor.reset();
+    triggers.clear();smokeTriggers.clear();smokeTaps=0;grips.clear();pairedFlight=false;missingTime=0;calibratedSources.fill(null);hudAnchor.reset();menuAnchor.reset();
     viewHeld=secondaryHeld=0;syncButtons=true;
     board.close();
     mask = 0;
@@ -386,6 +395,7 @@ export function createXR({ renderer, viewMount, camera, flight, start, pause, de
   }
 
   function sample(dt = 0) {
+    output.smokeMask=0;
     if (!live) { clearInput(); return output; }
     const frame = renderer.xr.getFrame();
     const viewer = frame?.getViewerPose(reference);
@@ -399,7 +409,10 @@ export function createXR({ renderer, viewMount, camera, flight, start, pause, de
       return output;
     }
     for (const source of triggers) {
-      if (!Array.from(session.inputSources).includes(source) || source.gamepad?.buttons[0]?.pressed === false) triggers.delete(source);
+      if (!Array.from(session.inputSources).includes(source) || source.gamepad?.buttons[0]?.pressed === false){
+        triggers.delete(source);
+        smokeTriggers.delete(source);
+      }
     }
     const position = viewer.transform.position, orientation = viewer.transform.orientation;
     headRaw.set(position.x, position.y, position.z);
@@ -418,7 +431,8 @@ export function createXR({ renderer, viewMount, camera, flight, start, pause, de
     const playback=replayState();
     const orbit=playback?.view==='orbit';
     let leftX=0,leftY=0,rightX=0,rightY=0;
-    let viewButtons=0,secondaryButtons=0;
+    let viewButtons=0,secondaryButtons=0,smokeMask=smokeTaps;
+    smokeTaps=0;
     let stickTurn = 0, stickPitch = 0;
     let pressedSticks = 0;
     mask = connectedMask = 0;
@@ -447,6 +461,7 @@ export function createXR({ renderer, viewMount, camera, flight, start, pause, de
       const p=pose.transform.position;
       arm.raw.set(p.x,p.y,p.z);
       mask |= 1 << index;
+      if(smokeTriggers.has(source))smokeMask|=1<<index;
       if (Math.abs(x) > Math.abs(stickTurn)) stickTurn = x;
       if (Math.abs(y) > Math.abs(stickPitch)) stickPitch = y;
     }
@@ -495,6 +510,7 @@ export function createXR({ renderer, viewMount, camera, flight, start, pause, de
     if(secondaryPress && secondaryPress!==3 && !board.active && !loadingCourse() && !impactLocked()){
       if(['ready','finished','crashed'].includes(f().phase))cycleCourse(secondaryPress===2?1:-1);
       else if(f().phase==='flying' && !pairedFlight && mask!==3)deploy();
+      else if(f().phase==='canopy' && f().canopy.open>=1)finishCanopy();
     }
     if(probing && !board.previewingHead)endPreview();
     twoHands=mask===3;
@@ -522,6 +538,7 @@ export function createXR({ renderer, viewMount, camera, flight, start, pause, de
       if(board.previewingHead && !impactLocked() && !loadingCourse())previewControls(pose,stickTurn,stickPitch,dt);
       output.turn=output.pitch=0;return output;
     }
+    output.smokeMask=smokeMask & mask;
     const command=f().phase==='flying' ? head.sample(viewRotation,dt,getSettings()) : null;
     mixSteering(pose?.turn || 0,command,stickTurn,stickPitch,output);
     if(stickPitch)output.wingArea=undefined;

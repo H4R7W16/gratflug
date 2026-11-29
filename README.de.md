@@ -17,8 +17,8 @@
 
 | Gerät | Einstieg |
 | --- | --- |
-| **Meta Quest 3** | Öffne das Spiel im Meta Quest Browser und wähle **In VR fliegen**. Beginne im Sitzen und pausiere bei Unwohlsein. |
-| **Rechner** | Wähle **Am Bildschirm fliegen**. Steuere mit den Pfeiltasten oder WASD. **V** wechselt die Ansicht, **F** zieht den Schirm. |
+| **Meta Quest 3** | Öffne das Spiel im Meta Quest Browser und wähle **In VR fliegen**. Beginne im Sitzen und pausiere bei Unwohlsein. Halte im Flug einen Zeigefinger-Trigger für eine Rauchspur, die auch im Replay sichtbar ist. |
+| **Rechner** | Wähle **Am Bildschirm fliegen**. Steuere mit den Pfeiltasten oder WASD. **V** wechselt die Ansicht, **F** zieht den Schirm. Halte **C** für eine Rauchspur. |
 | **Touchscreen** | Wähle **Am Bildschirm fliegen** und ziehe auf dem eingeblendeten Steuerfeld. |
 
 Beginne am [Silbergrat](https://h4r7w16.github.io/gratflug/?kurs=silbergrat&lang=de) oder springe direkt in die [Viamala-Westrinne](https://h4r7w16.github.io/gratflug/?kurs=viamala&flug=frei&absprung=westrinne&lang=de), an die [Ponts de la Caille](https://h4r7w16.github.io/gratflug/?kurs=caille&lang=de) oder zum [Oeschinensee](https://h4r7w16.github.io/gratflug/?kurs=oeschinensee&lang=de). Das Spiel übernimmt die Browsersprache und lässt sich manuell auf Deutsch oder Englisch stellen.

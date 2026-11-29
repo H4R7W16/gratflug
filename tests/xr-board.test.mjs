@@ -89,7 +89,7 @@ test('immersive instruments show real gate choice and switch to canopy status wi
   for(const txt of ['144 km/h','10 m Höhe über Grund','Tore 2/13','Tor 4 · freie Wahl',targetLabel(f)])includes(p,txt);
   f.phase='canopy';f.canopy={open:.35};
   drawMeters(p,f,'');includes(p,'Kappe füllt sich');assert.ok(!p.words.some(word=>word.includes('freie Wahl')));
-  f.canopy.open=1;drawMeters(p,f,'');includes(p,'Schirmflug');includes(p,'Trigger Auswertung');includes(p,'Tore 2/13');
+  f.canopy.open=1;drawMeters(p,f,'');includes(p,'Schirmflug');includes(p,'B / Y Auswertung');includes(p,'Tore 2/13');
 });
 
 function prepare(f) {

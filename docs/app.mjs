@@ -11,7 +11,8 @@ import {drawPassagePlot} from './passage-plot.mjs';
 import {gateRoutesFor,withGateRoute} from './gate-routes.mjs';
 import {freeExitLabel,freeExitOptions,freeGlideRatio,freeStartLabel,selectedFreeLine} from './free-flight.mjs';
 import {readFlightOptions,writeFlightOptions} from './flight-options.mjs';
-import {createPilot} from './pilot.mjs';
+import {createPilot,pilotRigPoint} from './pilot.mjs';
+import {createFlightTrailView} from './flight-trail.mjs';
 import {placeChaseCamera,aimDesktopChase} from './suit-view.mjs';
 import {loadSettings,saveSettings,normalizeSettings,DEFAULT_CAMERA} from './settings.mjs';
 import {createMenu} from './menu.mjs';
@@ -62,7 +63,7 @@ function syncFinds(refresh=false){
 const discoveryPanel=createDiscoveryPanel(flight,id=>{if(prepareDiscovery(id))launch();},syncUrl);
 addEventListener('storage',()=>{syncFinds(true);discoveryPanel.sync();});
 const keys=new Set(), touch={id:null,turn:0,pitch:0},pad=el('touchpad');
-let renderer,scene,rig,camera,viewMount,spectatorRig,world,xr,pilot,chute,impactFade,menu;
+let renderer,scene,rig,camera,viewMount,spectatorRig,world,xr,pilot,chute,trailView,impactFade,menu;
 let chaseView=settings.view==='chase';
 const feedback=createFeedback(()=>settings,(...args)=>xr?.pulse(...args),()=>Boolean(xr?.active));
 function airborne(){return flight.phase==='flying'||flight.phase==='canopy';}
@@ -570,7 +571,8 @@ function updateHUD(time){
 }
 function desktopInput(){
   return {turn:clamp(Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft'))+touch.turn,-1,1),
-  pitch:clamp(Number(keys.has('s')||keys.has('arrowdown'))-Number(keys.has('w')||keys.has('arrowup'))+touch.pitch,-1,1)};
+  pitch:clamp(Number(keys.has('s')||keys.has('arrowdown'))-Number(keys.has('w')||keys.has('arrowup'))+touch.pitch,-1,1),
+  smokeMask:keys.has('c')?2:0};
 }
 function updateCameraRange(){
   camera.far=flight.course.geo?29000:7500;
@@ -634,6 +636,10 @@ function coursePreview(course) {
 }
 // In a stationary rehearsal the pilot can move without changing course progress.
 const rehearsalFlight=Object.create(flight);
+const smokePoint=new THREE.Vector3();
+function smokeAnchor(side){
+  return pilotRigPoint(smokePoint,'brake',side,flight,lastPose).applyQuaternion(rig.quaternion).add(rig.position);
+}
 function render(time){
   const frameSeconds=lastStamp===null?0:Math.max(0,(time-lastStamp)/1000);
   const dt=Math.min(frameSeconds,.08);
@@ -677,6 +683,7 @@ function render(time){
     lastPose=pose;
     if(flyingBeforeStep){
       recording.record(flight,pose,dt);
+      recording.recordTrail(input.smokeMask??0,smokeAnchor);
       if(!airborne())recording.finish(flight,pose);
     }
     showPhase();updateHUD(time);
@@ -709,6 +716,8 @@ function render(time){
     else if(chase) aimDesktopChase(camera,viewMount.position,shown.canopy?.open ?? 0);
     else camera.rotation.set(cockpitPitch,0,0,'YXZ');
   }
+  const trailTime=playback ? playback.time : airborne() || flight.phase==='paused' ? recording.duration : undefined;
+  trailView.update(recording.trail,trailTime);
   world?.update(shown,playback?playback.time:time/1000,settings.smokeEnabled && !(inXR && xr.calibrating),observer??shown);
   impactFade.update(playback?'replay':flight.phase,inXR?replayCutShade(playback):0);xr.sync();
   if(!playback)feedback.update(flight,time);
@@ -731,7 +740,7 @@ document.addEventListener('keydown',e=>{
  if(k==='v'){if(!e.repeat)switchView();e.preventDefault();return;}
  if(k==='f'&&flight.phase==='flying'){if(!e.repeat)manualDeploy();e.preventDefault();return;}
  if(k==='p'||(k==='escape'&&airborne())){if(!e.repeat)pause();e.preventDefault();return;}
- if(airborne()&&['a','d','s','w','arrowleft','arrowright','arrowup','arrowdown'].includes(k)){keys.add(k);e.preventDefault();}
+ if(airborne()&&['a','c','d','s','w','arrowleft','arrowright','arrowup','arrowdown'].includes(k)){keys.add(k);e.preventDefault();}
 });
 document.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 function hide(){clearControls();if(playback&&!xr?.active){playback.paused=true;lastStamp=null;syncReplayControls();}else if(airborne()&&!xr?.active)pause();}
@@ -764,6 +773,7 @@ try {
  pilot.mesh.name = 'Wingsuit-Pilot';
  rig.add(pilot.mesh);
  chute=createCanopyView();rig.add(chute.mesh);
+ trailView=createFlightTrailView();scene.add(trailView.mesh);
  impactFade=createImpactFade(scene);
  // Direct links to surveyed courses skip the alpine scene and its textures.
  if(!requestedSurvey){world=createWorld(scene,flight.course);applyOptions(initialCourse,requestedOptions);}

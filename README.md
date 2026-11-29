@@ -17,8 +17,8 @@
 
 | Where | How to start |
 | --- | --- |
-| **Meta Quest 3** | Open the game in Meta Quest Browser and choose **Fly in VR**. Start seated and pause if you feel uncomfortable. |
-| **Desktop** | Choose **Play on screen**. Steer with the arrow keys or WASD. **V** changes view and **F** deploys the parachute. |
+| **Meta Quest 3** | Open the game in Meta Quest Browser and choose **Fly in VR**. Start seated and pause if you feel uncomfortable. Hold either index trigger in flight to draw a smoke trail you can watch in the replay. |
+| **Desktop** | Choose **Play on screen**. Steer with the arrow keys or WASD. **V** changes view, **F** deploys the parachute, and holding **C** draws a smoke trail. |
 | **Touchscreen** | Choose **Play on screen**, then drag the on-screen pad to steer. |
 
 Start at [Silbergrat](https://h4r7w16.github.io/gratflug/?kurs=silbergrat) or jump into the [Viamala West Gully](https://h4r7w16.github.io/gratflug/?kurs=viamala&flug=frei&absprung=westrinne), [Ponts de la Caille](https://h4r7w16.github.io/gratflug/?kurs=caille) or [Oeschinensee](https://h4r7w16.github.io/gratflug/?kurs=oeschinensee). The game uses your browser language and also supports manual English and German selection.

@@ -21,6 +21,7 @@ test('speed and clearance are primary readings; the flight line between the two 
   drawMeters(p,f,'Tor 3 · 80 m');
   assert.deepEqual(p.words.filter(t=>t.px>=70).map(t=>t.txt),['144','25']);
   assert.ok(p.words.every(t=>t.px>=25));
+  assert.match(p.words.map(t=>t.txt).join(' '),/Trigger Rauch/);
   assert.ok(p.shapes.every(s=>s.x+s.w<=570||s.x>=710));
   assert.match(p.words.map(t=>t.txt).join(' '),/Beide Stickklicks Schirm/);
   f.clearance=9.8;drawMeters(p,f,'Tor 3 · 80 m',false);
@@ -36,13 +37,14 @@ test('only changes visible on the instruments upload a new texture',()=>{
   assert.equal(drawMeters(p,f,'Tor 3 · 79 m'),true);assert.equal(p.uploads,2);
   f.phase='canopy';f.canopy={open:.15};
   assert.equal(drawMeters(p,f,''),true);
-  assert.ok(!p.words.some(w=>w.txt==='Trigger'));
+  assert.ok(!p.words.some(w=>w.txt==='Auswertung'));
+  assert.match(p.words.map(t=>t.txt).join(' '),/Trigger Rauch/);
   assert.ok(p.words.some(w=>w.txt.includes('wird ausgezogen')));
   f.canopy.open=.45;assert.equal(drawMeters(p,f,''),true);
   assert.ok(p.words.some(w=>w.txt.includes('Kappe füllt sich')));
   f.canopy.open=.8;assert.equal(drawMeters(p,f,''),false);
   f.canopy.open=1;assert.equal(drawMeters(p,f,''),true);
-  assert.ok(p.words.some(w=>w.txt==='Auswertung'));
+  assert.match(p.words.map(t=>t.txt).join(' '),/B \/ Y Auswertung/);
 });
 
 test('instrument tops sit below the central visual field and their physical proportions match the texture',()=>{

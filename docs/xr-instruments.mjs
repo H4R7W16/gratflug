@@ -49,18 +49,21 @@ function shortcuts(c, x, items) {
   const keys = items.map(([key]) => c.measureText(key).width);
   font(c, 27, 570);
   const labels = items.map(([,action]) => c.measureText(action).width);
-  const fixed = 27 * items.length + 20 * (items.length - 1);
+  const capPadding=items.length===3?6:8;
+  const actionGap=items.length===3?5:9;
+  const groupGap=items.length===3?6:20;
+  const fixed=(2*capPadding+actionGap+1)*items.length+groupGap*(items.length-1);
   const sum = keys.reduce((a,b) => a+b, 0) + labels.reduce((a,b) => a+b, 0);
   const size = Math.min(27, Math.floor(27 * (width - fixed) / sum));
   const ratio = size / 27;
   let px = x + 22;
   for (let i = 0; i < items.length; i++) {
-    const [key, action] = items[i], cap = Math.ceil(keys[i] * ratio) + 16;
+    const [key, action] = items[i], cap = Math.ceil(keys[i] * ratio) + 2*capPadding;
     c.fillStyle = '#314a52'; c.beginPath(); c.roundRect(px, 230, cap, 39, 7); c.fill();
-    text(c, key, px + 8, 259, size, white, 720);
-    px += cap + 9;
+    text(c, key, px + capPadding, 259, size, white, 720);
+    px += cap + actionGap;
     text(c, action, px, 259, size, muted, 570);
-    px += labels[i] * ratio + 20;
+    px += labels[i] * ratio + groupGap;
   }
 }
 
@@ -91,10 +94,10 @@ export function drawMeters(panel, f, target, pair = true) {
   metric(c, right, agl, 'm', locText("Höhe über Grund"), low ? amber : white);
   text(c, status, left + 23, 204, 35, boundary || deployPrompt ? amber : mint, 680, cardWidth - 46);
   text(c, context, right + 23, 204, 35, mint, 680, cardWidth - 46);
-  shortcuts(c, left, [[locText("Griff"), locText("Pause")], [locText("Stickklick"), locText("Menü")]]);
+  shortcuts(c, left, [[locText("Griff"), locText("Pause")], ['Stick↓', locText("Menü")], ['Trigger',locText("Rauch")]]);
   const actions = [['A/X', locText("Sicht")]];
   if (!canopy) actions.push([pair ? locText("Beide Stickklicks") : 'B / Y', locText("Schirm")]);
-  if (open) actions.push(['Trigger', locText("Auswertung")]);
+  if (open) actions.push(['B / Y', locText("Auswertung")]);
   shortcuts(c, right, deployPrompt ? [[pair ? locText("Beide Sticks drücken") : locText("B / Y drücken"), locText("Schirm ziehen")]] : actions);
   lastReading.set(panel, signature);
   panel.texture.needsUpdate = true;

@@ -65,6 +65,7 @@ export const english=Object.freeze({
   "Außenlinie": "Outer line",
   "Auswählen": "Select",
   "Auswertung": "Results",
+  "Rauch": "Smoke",
   "Automatik": "Auto director",
   "B / Y drücken": "Press B / Y",
   "Basaltschlucht am Kraterrand": "Basalt gorge at the crater rim",

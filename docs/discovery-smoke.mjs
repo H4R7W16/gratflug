@@ -36,7 +36,7 @@ function generator(seed) {
 
 // Two tileable bands in one small texture. The shader warps these into rolling
 // density gradients; baking the octaves once avoids noise loops in either eye.
-function cloudNoise() {
+export function cloudNoise() {
   const width = 128, lattice = 32, random = generator(9043);
   const grid = Float32Array.from({length:lattice*lattice},random);
   const data = new Uint8Array(width*width*4);
