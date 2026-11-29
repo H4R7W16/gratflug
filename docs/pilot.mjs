@@ -209,8 +209,9 @@ function pilotGeometries(){
       quad(v(a[0]-width,a[1],a[2]),v(a[0]+width,a[1],a[2]),v(b[0]+width,b[1],b[2]),v(b[0]-width,b[1],b[2]),mat,paint,undefined,true);
     }
   }
-  loft([[-.583,0,.073,.053,.045,graphite],[-.554,0,.057,.065,.053,graphite],
-    [-.525,0,.043,.087,.061,graphite],[-.47,0,.032,.134,.09,orange],[-.402,0,.029,.224,.111,orange],
+  // A close-fitting collar under the helmet blends into the upper torso.
+  loft([[-.583,0,.075,.052,.044,graphite],[-.551,0,.061,.060,.049,graphite],
+    [-.514,0,.046,.082,.059,orange],[-.47,0,.032,.134,.09,orange],[-.402,0,.029,.224,.111,orange],
     [-.31,0,.023,.222,.133,orange],[-.15,0,.004,.202,.129,orange],[.00,0,-.017,.166,.11,graphite],
     [.14,0,-.026,.174,.105,graphite],[.24,0,-.041,.181,.105,orange],[.335,0,-.049,.138,.07,graphite]],{n:22});
   // Upright head sections put the volume over the forehead and the back
@@ -218,15 +219,16 @@ function pilotGeometries(){
   batch=head;
   const shellPart=++part;
   const headSections=[
-    [.050,-.620,.052,.082,.061],[.068,-.630,.077,.117,.079],
-    [.091,-.641,.099,.143,.095],[.113,-.647,.109,.147,.104],
-    [.143,-.654,.115,.138,.111],[.172,-.657,.121,.130,.120],
-    [.203,-.657,.123,.126,.124],[.231,-.655,.119,.118,.122],
+    [.050,-.620,.050,.081,.058],[.065,-.630,.072,.114,.073],
+    [.084,-.641,.092,.137,.087],[.105,-.650,.104,.145,.097],
+    [.125,-.653,.109,.142,.105],[.148,-.656,.115,.131,.114],
+    [.173,-.658,.122,.120,.120],[.204,-.658,.123,.118,.124],
+    [.231,-.655,.119,.114,.122],
     [.255,-.652,.110,.103,.112],[.278,-.648,.093,.082,.091],
     [.293,-.644,.067,.061,.064],[.302,-.641,.042,.040,.039],
     [.306,-.640,.020,.022,.021],
   ];
-  const visorEnd=1.43;
+  const visorEnd=1.47;
   const azimuths=[...Array.from({length:13},(_,i)=>i*visorEnd/12),
     visorEnd+.068,...Array.from({length:7},(_,i)=>lerp(visorEnd+.155,Math.PI,i/6))];
   function helmetAt(y,a,side,offset=0){
@@ -235,29 +237,34 @@ function pilotGeometries(){
     const t=clamp((y-first[0])/(last[0]-first[0]),0,1);
     const axis=lerp(first[1],last[1],t);
     const cosine=Math.cos(a), depth=cosine>=0?3:4;
-    const x=(lerp(first[2],last[2],t)+offset)*Math.sin(a);
-    const arc=cosine>0?cosine**.84:cosine;
-    return v(side*x,y,axis-(lerp(first[depth],last[depth],t)+offset)*arc);
+    const chin=smoothstep(y,.058,.087)*(1-smoothstep(y,.108,.138));
+    const face=1-smoothstep(a,.55,1.13);
+    const x=(lerp(first[2],last[2],t)+offset)*Math.sin(a)**(1-.085*chin);
+    // The faceted lower shell projects ahead of the shallower visor.
+    const arc=cosine>0?cosine**lerp(.66,.44,chin):cosine;
+    const bumper=.009*chin*face;
+    return v(side*x,y,axis-(lerp(first[depth],last[depth],t)+offset)*arc-bumper);
   }
-  const visorRelief=[0,0,.0015,.0032,.0060,.0071,.0060,.0032,.0015,0,0,0,0,0];
+  const visorRelief=[-.007,.0023,0,.0012,.0019,.0033,.0037,.0032,.0019,.0009,0,0,0,0];
   function helmetColumn(a,side){
-    const temple=smoothstep(a,.97,visorEnd);
-    const jaw=.052+.033*smoothstep(a,.64,1.88)+.011*smoothstep(a,1.9,Math.PI);
-    const lower=.128+.016*Math.sin(a)**2+.034*temple;
-    const upper=.229+.006*Math.cos(a)-.032*temple;
-    const brow=upper+.007;
-    const levels=[jaw,lerp(jaw,lower,.40),lower-.006,
+    const temple=smoothstep(a,.93,visorEnd);
+    // The lower rim rises behind the jaw to clear the nape when looking up.
+    const jaw=.054+.043*smoothstep(a,.72,2.05)+.007*smoothstep(a,2.05,Math.PI);
+    const lower=.128+.014*smoothstep(a,.40,1.02)+.035*temple;
+    const upper=.231+.004*Math.cos(a)-.029*temple;
+    const brow=upper+.0055;
+    const levels=[jaw,jaw+.008,lerp(jaw,lower,.49),lower-.0054,
       lower,lerp(lower,upper,.28),lerp(lower,upper,.54),lerp(lower,upper,.79),upper,
-      brow,lerp(brow,.306,.24),lerp(brow,.306,.47),lerp(brow,.306,.67),lerp(brow,.306,.83),.306];
+      brow,lerp(brow,.306,.26),lerp(brow,.306,.53),lerp(brow,.306,.81),.306];
     const face=1-smoothstep(a,visorEnd,visorEnd+.15);
-    return levels.map((y,i)=>helmetAt(y,a,side,face*visorRelief[i]));
+    return levels.map((y,i)=>helmetAt(y,a,side,visorRelief[i]*(i>1?face:1)));
   }
   function helmetPanel(zone,front,a){
-    if(front && zone>=3 && zone<7)return [glass,'#293e49'];
-    if(front && (zone===2 || zone===7))return [sole,'#202a2d'];
-    if(zone===0)return [tape,'#354248'];
-    if(zone===1 && a<.45)return [plastic,'#899895'];
-    if(zone===9 && a>1.83 && a<2.32)return [plastic,'#a75a41'];
+    if(front && zone>=4 && zone<8)return [glass,'#2c424e'];
+    if(front && (zone===3 || zone===8))return [sole,'#1a242a'];
+    if(zone===0)return [tape,'#263238'];
+    if(zone===2 && a<.36)return [plastic,'#6c7b7f'];
+    if(zone===10 && a>1.83 && a<2.32)return [plastic,'#a75a41'];
     return [plastic,shell];
   }
   for(const side of [-1,1]){
@@ -273,7 +280,7 @@ function pilotGeometries(){
       }
     }
     const crown=visorRelief.length-1;
-    for(const [row,center,paint] of [[0,v(0,.074,-.626),graphite],[crown,v(0,.309,-.640),shell]]){
+    for(const [row,center,paint] of [[0,v(0,.106,-.626),'#222b30'],[crown,v(0,.309,-.640),shell]]){
       for(let j=0;j<columns.length-1;j++){
         tri(center,columns[j][row],columns[j+1][row],plastic,paint,undefined,(side<0)!==(row===crown));
       }
@@ -281,22 +288,22 @@ function pilotGeometries(){
     part=lastPart;
     // The hinge sits at the end of the visor. A shallow press-fit ring and
     // screw locate the glass without a protruding rectangular plate.
-    for(const [radius,raise,paint,mat] of [[1,.0108,'#273238',plastic],[.53,.0123,'#667477',metal]]){
+    for(const [radius,raise,paint,mat] of [[1,.0068,'#273238',plastic],[.52,.0084,'#667477',metal]]){
       part++;
       const hinge=(a,y)=>helmetAt(y,a,side,raise);
-      const a=1.381,y=.191,center=hinge(a,y);
+      const a=1.428,y=.194,center=hinge(a,y);
       for(let i=0;i<10;i++){
         const p=i*Math.PI/5,q=(i+1)*Math.PI/5;
-        tri(center,hinge(a+.101*radius*Math.cos(p),y+.016*radius*Math.sin(p)),
-          hinge(a+.101*radius*Math.cos(q),y+.016*radius*Math.sin(q)),mat,paint,undefined,side>0);
+        tri(center,hinge(a+.084*radius*Math.cos(p),y+.014*radius*Math.sin(p)),
+          hinge(a+.084*radius*Math.cos(q),y+.014*radius*Math.sin(q)),mat,paint,undefined,side>0);
       }
     }
-    for(const [y,length] of [[.090,.145],[.102,.22],[.112,.248]]){
+    for(const [y,length] of [[.094,.185],[.107,.241]]){
       part++;
       for(let i=0;i<4;i++){
         const a=length*i/4,b=length*(i+1)/4;
-        quad(helmetAt(y,a,side,.0028),helmetAt(y,b,side,.0028),
-          helmetAt(y+.0039,b,side,.0033),helmetAt(y+.0039,a,side,.0033),sole,'#222d32',undefined,side>0);
+        quad(helmetAt(y,a,side,.0032),helmetAt(y,b,side,.0032),
+          helmetAt(y+.0035,b,side,.0037),helmetAt(y+.0035,a,side,.0037),sole,'#222b30',undefined,side>0);
       }
     }
   }
