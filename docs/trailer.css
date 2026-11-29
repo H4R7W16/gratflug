@@ -1,0 +1,25 @@
+:root { color-scheme: dark; font-family: "Segoe UI",system-ui,sans-serif; color: #f0f3e9; background: #101719; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: min(100% - 2.5rem, 68rem); margin-inline: auto; }
+a, button { color: inherit; }
+a:focus-visible, button:focus-visible, video:focus-visible { outline: 2px solid #dcf55e; outline-offset: 4px; }
+nav, header, footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+nav { min-height: 4.5rem; border-bottom: 1px solid #75878350; }
+.mast { font-weight: 850; letter-spacing: .14em; text-decoration: none; }
+.languages { display: flex; gap: .4rem; }
+.languages a { padding: .55rem .64rem; border-radius: .28rem; font-size: .88rem; text-decoration: none; }
+html[lang="de"] .languages [lang="de"], html[lang="en"] .languages [lang="en"] { background: #293734; color: #e6f3b8; }
+header { padding-block: clamp(1.4rem, 4vw, 2.3rem); }
+h1 { margin: 0; font-size: clamp(2.1rem, 5vw, 4rem); line-height: 1; letter-spacing: -.055em; }
+p { margin: .65rem 0 0; color: #c9d3cb; line-height: 1.52; }
+.play { display: inline-grid; place-items: center; min-height: 3.1rem; padding: .65rem 1.35rem; flex: none; background: #dcf55e; color: #17211b; border-radius: .28rem; font-weight: 750; text-decoration: none; }
+.play:hover { background: #e9ff80; }
+video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #0a1012; border: 1px solid #75878375; border-radius: .45rem; }
+footer { flex-wrap: wrap; align-items: baseline; padding-block: 1.15rem 2rem; color: #c9d3cb; }
+footer a { text-underline-offset: .22em; }
+.sharing { display: flex; align-items: baseline; flex-wrap: wrap; gap: .6rem; }
+.sharing button { padding: .5rem .7rem; font: inherit; background: #24332f; border: 1px solid #74837d75; border-radius: .25rem; cursor: pointer; }
+.sharing button:hover { background: #33413c; }
+#copy-status { font-size: .9rem; }
+@media (max-width: 32rem) { main { width: calc(100% - 1.8rem); } header { align-items: start; flex-direction: column; } }

@@ -203,3 +203,18 @@ test('the automatic caldera approach chooses a reachable shore from either side 
     assert.equal(Math.sign(f.x-course.riverCenter(f.d)),Math.sign(steer));
   }
 });
+
+test('canopy input drives a separate brake for each side and releases progressively',()=>{
+  const f=start();
+  deployParachute(f);
+  updateFlight(f,{},2);
+  updateFlight(f,{turn:-.8},.4);
+  assert.ok(f.canopy.leftBrake>.7);
+  assert.equal(f.canopy.rightBrake,0);
+  updateFlight(f,{turn:.8},.4);
+  assert.ok(f.canopy.rightBrake>.7 && f.canopy.leftBrake<.03);
+  updateFlight(f,{pitch:.8},.6);
+  assert.ok(f.canopy.leftBrake>.5 && Math.abs(f.canopy.leftBrake-f.canopy.rightBrake)<.004);
+  updateFlight(f,{},.08);
+  assert.ok(f.canopy.leftBrake>.1 && f.canopy.leftBrake<.6);
+});

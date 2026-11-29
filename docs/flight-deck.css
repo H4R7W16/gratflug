@@ -167,6 +167,28 @@
   box-shadow: 0 24px 100px #07101291;
 }
 #game dialog::backdrop { background: #10191dd4; }
+#open-trailer { display: none; }
+#game[data-briefing="welcome"] #open-trailer { display: inline-flex; align-items: center; gap: .38rem; }
+#game[data-briefing="welcome"] #open-trailer {
+  min-height: 38px;
+  padding: .35rem .65rem;
+  border: 1px solid #78938b78;
+  border-radius: .32rem;
+  background: #1b292d;
+  font-weight: 660;
+  text-decoration: none;
+}
+#game[data-briefing="welcome"] #open-trailer:hover { background: #293b3e; border-color: #a3b8ad; }
+#open-trailer svg { width: .9rem; height: .9rem; fill: var(--deck-signal); }
+#game #trailer-panel { width: min(60rem, calc(100% - 2rem)); }
+#trailer-video {
+  display: block;
+  width: 100%;
+  max-height: calc(100dvh - 7rem);
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: #080d0f;
+}
 #game #guide[data-page="camera"]::backdrop { background: #121b1e2a; }
 #game dialog .dialog-head {
   padding: .95rem var(--deck-inset);

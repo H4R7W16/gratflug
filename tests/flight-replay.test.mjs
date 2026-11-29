@@ -34,6 +34,8 @@ test('replays a real flight through the canopy and touchdown or collision using 
   r.sample(wing.t,out);near(out.x,wing.x);near(out.y,wing.y);near(out.d,wing.d);
   assert.equal(out.phase,'canopy');assert.equal(out.canopy.open,0);assert.equal(out.canopy.reason,'manual');
   r.sample(wing.t+.4,out);assert.ok(out.canopy.open>0&&out.canopy.open<1);
+  r.sample(wing.t+2.4,out);
+  assert.ok(out.canopy.rightBrake>.24 && out.canopy.leftBrake===0);
   const endPose=r.sample(r.duration+10,out);assert.equal(endPose.leftOpen,.3);
   near(out.x,f.x);near(out.d,f.d);near(out.y,f.y);
   assert.equal(out.phase,f.phase);assert.equal(out.canopy.outcome,f.canopy.outcome);

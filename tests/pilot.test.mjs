@@ -57,12 +57,12 @@ test('the chase pilot uses two physically lit surfaces and independent arm artic
   assert.ok(helmet.material.isMeshStandardMaterial);
   assert.ok((cloth.geometry.index.count+helmet.geometry.index.count)/3<8000);
   for(const group of ['position','normal']){
-    assert.equal(cloth.geometry.morphAttributes[group].length,8);
+    assert.equal(cloth.geometry.morphAttributes[group].length,12);
     for(const a of cloth.geometry.morphAttributes[group])assert.ok(a.array.every(Number.isFinite));
   }
   update({phase:'flying',pitch:-.2,roll:.15},{leftOpen:.9,rightOpen:.2,leftRise:.4,rightRise:-.35,leftSweep:.8,rightSweep:-.7});
   assert.ok(Math.abs(cloth.morphTargetInfluences[0]-.1)<1e-10);
-  assert.deepEqual(cloth.morphTargetInfluences.slice(1),[.8,.4,-.35,0,.8,-.7,0]);
+  assert.deepEqual(cloth.morphTargetInfluences.slice(1),[.8,.4,-.35,0,.8,-.7,0,0,0,0,0]);
 });
 
 test('helmet coverage follows suit coverage and both draws skip the fully hidden pilot', () => {
@@ -172,4 +172,63 @@ test('each riser socket and brake grip remains attached throughout deployment an
   const shoulder=pilotRigPoint(new THREE.Vector3(),'harness',1,active);
   const hand=pilotRigPoint(new THREE.Vector3(),'brake',1,active);
   assert.ok(hand.y>shoulder.y+.25 && hand.x>shoulder.x+.10);
+});
+
+test('the same leg sections keep their length and the tail stays joined as the harness loads',()=>{
+  const pilot=createPilot(),cloth=pilot.mesh.getObjectByName('Wingsuit');
+  const {position,uv}=cloth.geometry.attributes;
+  const stations=[.123,.205,.323,.432,.494,.549,.656,.758,.818];
+  const rings=stations.map(()=>new Map()),seam=[];
+  for(let i=0;i<position.count;i++){
+    const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
+    const u=uv.getX(i),t=uv.getY(i);
+    if(Math.abs(x)<1e-6 && u>.50 && u<1 && t>.51 && z>.35 && z<.8)seam.push(i);
+    const station=stations.findIndex(value=>Math.abs(z-value)<1e-6);
+    if(station>=0 && x>=0 && u>.50 && u<.75 && t>0 && t<.25)rings[station].set([x,y,z].join(','),i);
+  }
+  assert.ok(seam.length>10 && rings.every(ring=>ring.size===20));
+  const point=new THREE.Vector3();
+  const lengths=()=>{
+    const centers=rings.map(ring=>{
+      const center=new THREE.Vector3();
+      for(const i of ring.values())center.add(cloth.getVertexPosition(i,point));
+      return center.divideScalar(ring.size);
+    });
+    return centers.slice(1).map((center,i)=>center.distanceTo(centers[i]));
+  };
+  pilot.update({phase:'flying'});
+  const baseline=lengths();
+  for(const open of [.45,.63,.83,1]){
+    pilot.update({phase:'canopy',canopy:{open}});
+    for(const [i,length] of lengths().entries())assert.ok(Math.abs(length-baseline[i])<.0015,'Leg section '+i+' changes length');
+    assert.ok(seam.every(i=>Math.abs(cloth.getVertexPosition(i,point).x)<1e-6),'Suit separates down its center');
+  }
+  const height=i=>cloth.getVertexPosition(i,point).applyEuler(cloth.rotation).y;
+  const cuff=Math.min(...Array.from(rings.at(-1).values(),height));
+  const paint=new THREE.Color('#414b4c'),color=cloth.geometry.attributes.color;
+  const tread=Array.from({length:position.count},(_,i)=>i)
+    .filter(i=>Math.abs(color.getX(i)-paint.r)<1e-6 && Math.abs(color.getY(i)-paint.g)<1e-6);
+  assert.ok(tread.length>0 && Math.min(...tread.map(height))<cuff-.045,'The hanging boots must read below the cuffs');
+});
+
+test('each brake pull lowers its own glove while keeping both endpoints inside the animated suit',()=>{
+  const pilot=createPilot(),cloth=pilot.mesh.getObjectByName('Wingsuit'),point=new THREE.Vector3();
+  const state={phase:'canopy',pitch:0,roll:0,canopy:{open:1}};
+  const grip=side=>pilotRigPoint(new THREE.Vector3(),'brake',side,state);
+  const neutral=[grip(-1),grip(1)];
+  for(const pull of [.5,1]){
+    state.canopy.leftBrake=pull;state.canopy.rightBrake=0;
+    pilot.update(state);
+    const left=grip(-1),right=grip(1);
+    assert.ok(left.y<neutral[0].y-.13*pull);
+    assert.ok(right.distanceTo(neutral[1])<1e-8);
+    for(const anchor of [left,right]){
+      let nearest=Infinity;
+      for(let i=0;i<cloth.geometry.attributes.position.count;i++){
+        cloth.getVertexPosition(i,point).applyEuler(cloth.rotation);
+        nearest=Math.min(nearest,point.distanceTo(anchor));
+      }
+      assert.ok(nearest<.045,'Brake anchor disconnected from glove');
+    }
+  }
 });

@@ -9,7 +9,7 @@ const poseFields=[
   'leftOpen','rightOpen','leftRise','rightRise','leftSweep','rightSweep',
   'leftArmAngle','rightArmAngle','leftArmDepth','rightArmDepth','headPitchDegrees','headRollDegrees',
 ];
-const canopyFields=['open','elapsed','heading','horizontalSpeed','verticalSpeed','deploymentDistance','deploymentProgress'];
+const canopyFields=['open','elapsed','heading','leftBrake','rightBrake','horizontalSpeed','verticalSpeed','deploymentDistance','deploymentProgress'];
 const velocityFields=['x','y','d'];
 const interval=1/20, regularFrameLimit=4096;
 const active=phase=>phase==='flying'||phase==='canopy';

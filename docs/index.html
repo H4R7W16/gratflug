@@ -6,6 +6,17 @@
   <meta name="theme-color" content="#10252b">
   <meta name="description" content="Fliege im Wingsuit über die Alpen, durch Schluchten und unter den Ponts de la Caille in Frankreich. Ein Spiel für die Meta Quest 3, Tastatur und Touch.">
   <title>Gratflug · Silbergrat</title>
+  <link rel="canonical" href="https://h4r7w16.github.io/gratflug/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gratflug">
+  <meta property="og:title" content="Gratflug — Wingsuit Flying in Your Browser">
+  <meta property="og:description" content="Fly on Meta Quest 3, desktop or touch. Skim alpine cliffs, thread bridge arches and replay your own flight.">
+  <meta property="og:url" content="https://h4r7w16.github.io/gratflug/">
+  <meta property="og:image" content="https://h4r7w16.github.io/gratflug/medien/gratflug-share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A pilot in an orange wingsuit over the Lauterbrunnen valley">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="flight-deck.css">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect rx='8' width='48' height='48' fill='%23b3e5c7'/%3E%3Cpath fill='%23203437' d='M5 33 22 8l8 13 4-5 10 17H30l-8-12-8 12z'/%3E%3C/svg%3E">
@@ -51,6 +62,7 @@
         <button id="open-flight-plan" class="plan-summary" aria-haspopup="dialog" type="button"><span class="plan-title">Flug anpassen</span><span id="plan-summary-value">Torflug · Einsteiger</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h6m4 0h4M3 14h2m4 0h8"/><circle cx="11" cy="6" r="2"/><circle cx="7" cy="14" r="2"/></svg></button>
       </div>
       <div class="entry-secondary">
+        <button id="open-trailer" class="text-action" type="button" aria-haspopup="dialog" aria-controls="trailer-panel"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5 13 8 4 13.5z"/></svg>Trailer ansehen</button>
         <span id="geo-info"><a class="text-action" href="kursinfo.html?kurs=silbergrat">Kursinfo</a></span>
         <a class="text-action" href="about.html">Über Gratflug &amp; Kontakt</a>
         <button id="entry-discoveries" class="text-action" type="button" aria-haspopup="dialog" hidden>Entdeckungen</button>
@@ -108,6 +120,11 @@
     </details>
   </section>
 
+  <dialog id="trailer-panel" aria-labelledby="trailer-heading">
+    <div class="dialog-head"><h2 id="trailer-heading">Gratflug-Trailer</h2><button id="trailer-close" class="close" type="button" aria-label="Trailer schließen" autofocus>×</button></div>
+    <video id="trailer-video" controls playsinline preload="none" data-poster="medien/gratflug-cover.webp" aria-label="Gratflug-Trailer"></video>
+    <footer id="trailer-fallback" hidden><a class="text-action" id="trailer-file" href="medien/gratflug-trailer.mp4" target="_blank" rel="noopener">Trailer als MP4 öffnen</a></footer>
+  </dialog>
   <dialog id="course-atlas" aria-labelledby="atlas-title">
     <div class="atlas-head dialog-head"><h2 id="atlas-title">Kursauswahl</h2><button id="atlas-close" class="close" type="button" aria-label="Zurück zum Flugbriefing">×</button></div>
     <fieldset class="atlas-grid" id="course-select" disabled><legend class="sr">Landschaft auswählen</legend></fieldset>

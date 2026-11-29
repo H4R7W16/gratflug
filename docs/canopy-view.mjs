@@ -361,7 +361,7 @@ export function createCanopyView(){
   mesh.add(cords,slider.mesh,extraction.mesh);
   const up=new THREE.Vector3(0,1,0), center=point(), delta=point(), size=point();
   const orientation=new THREE.Quaternion(), matrix=new THREE.Matrix4(), corners=rows.map(r=>r.ring);
-  let previousOpen=-1,previousRoll=NaN,previousPitch=NaN;
+  let previousOpen=-1,previousRoll=NaN,previousPitch=NaN,previousLeftBrake=0,previousRightBrake=0;
   const previousArms=new THREE.Vector4();
   function update(f,wings){
     const open=clamp(f?.canopy?.open??0,0,1);
@@ -375,8 +375,11 @@ export function createCanopyView(){
     const roll=f.roll||0,pitch=f.pitch||0;
     const lo=wings?.leftOpen??.65,ro=wings?.rightOpen??.65,lr=wings?.leftRise??0,rr=wings?.rightRise??0;
     const fixedGrips=open>=.95 || (lo===previousArms.x && ro===previousArms.y && lr===previousArms.z && rr===previousArms.w);
-    if(fixedGrips && open===previousOpen && Math.abs(roll-previousRoll)<.00004 && Math.abs(pitch-previousPitch)<.00004)return;
+    const leftBrake=f.canopy.leftBrake??0,rightBrake=f.canopy.rightBrake??0;
+    const fixedBrakes=leftBrake===previousLeftBrake && rightBrake===previousRightBrake;
+    if(fixedGrips && fixedBrakes && open===previousOpen && Math.abs(roll-previousRoll)<.00004 && Math.abs(pitch-previousPitch)<.00004)return;
     previousOpen=open;previousRoll=roll;previousPitch=pitch;previousArms.set(lo,ro,lr,rr);
+    previousLeftBrake=leftBrake;previousRightBrake=rightBrake;
     pilotRigPoint(container,'container',0,f,wings);
     const lift=smoothstep(open,.12,.64), trail=smoothstep(open,.03,.23), spread=smoothstep(open,.21,.88);
     const centreAir=smoothstep(open,.245,.62), endAir=smoothstep(open,.57,.98);

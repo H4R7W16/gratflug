@@ -477,7 +477,7 @@ export function deployParachute(f,reason='manual') {
   const vd=f.velocity?.d ?? f.speed*Math.cos(f.heading);
   const vy=f.velocity?.y ?? vd*(f.course.routeAltitude(f.d+1)-f.course.routeAltitude(f.d));
   f.velocity ??= {x:vx,y:vy,d:vd};
-  f.canopy={reason,open:0,elapsed:0,deploymentDistance:f.d,
+  f.canopy={reason,open:0,elapsed:0,leftBrake:0,rightBrake:0,deploymentDistance:f.d,
     deploymentProgress:reason==='finish' ? courseDistance(f.course,f.course.length) : flightDistance(f),outcome:null,
     heading:Math.atan2(vx,vd),horizontalSpeed:Math.hypot(vx,vd),verticalSpeed:vy};
   if (reason==='finish' && f.course.lavaHalfWidth) {
@@ -529,6 +529,11 @@ function advanceCanopy(f,turn,pitch,h) {
   c.open=smoothRange(c.elapsed+h,0,OPENING_SECONDS);
   const pressure=.14+2.9*c.open;
   const bank=approachTurn(f,turn);
+  // The visible hands use the same steering and symmetric braking as the flight.
+  const commonBrake=.76*Math.max(0,pitch);
+  const turnRoom=1-commonBrake;
+  c.leftBrake=blend(c.leftBrake??0,commonBrake+Math.max(0,-bank)*turnRoom,12,h);
+  c.rightBrake=blend(c.rightBrake??0,commonBrake+Math.max(0,bank)*turnRoom,12,h);
   f.roll=blend(f.roll,bank*.24*c.open,2.2,h);
   c.heading+=.68*(f.roll/.24)*c.open*h;
   c.horizontalSpeed=blend(c.horizontalSpeed,11.5-pitch*3,pressure,h);

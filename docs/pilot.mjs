@@ -14,16 +14,25 @@ function uv(chart,u,t){
 
 const shoulders=[.180,.090,-.323], grips=[.86,.035,-.073];
 const angles=new THREE.Euler();
-const anchorOffsets=Array.from({length:7},()=>v(0,0,0));
+const brakeEnd=8, brakeMid=10, morphCount=12;
+const anchorOffsets=Array.from({length:morphCount},()=>v(0,0,0));
 const legSections=[
   [.123,.089,-.032,.092,.091,graphite],[.205,.106,-.049,.099,.10,orange],[.323,.129,-.074,.097,.088,orange],
   [.432,.162,-.085,.078,.074,graphite],[.494,.179,-.078,.071,.07,graphite],[.549,.190,-.057,.072,.075,slate],
   [.656,.210,-.025,.069,.070,orange],[.758,.230,.006,.052,.057,orange],[.818,.246,.021,.051,.050,graphite],
 ];
 const hangingLegs=[
-  [.103,-.035],[.116,-.062],[.139,-.109],[.158,-.137],[.170,-.127],
-  [.174,-.094],[.178,-.052],[.177,-.007],[.171,.016],
+  [.089,-.032],[.106,-.043],[.127,-.067],[.146,-.094],[.159,-.107],
+  [.167,-.099],[.174,-.072],[.180,-.036],[.184,-.016],
 ];
+// Preserve the length of each thigh and calf segment as its angle changes.
+const hangingDepths=[legSections[0][0]];
+for(let i=1;i<legSections.length;i++){
+  const [z,x,y]=legSections[i], [prevZ,prevX,prevY]=legSections[i-1];
+  const [hx,hy]=hangingLegs[i], [prevHX,prevHY]=hangingLegs[i-1];
+  const lengthSquared=(z-prevZ)**2+(x-prevX)**2+(y-prevY)**2;
+  hangingDepths.push(hangingDepths[i-1]+Math.sqrt(lengthSquared-(hx-prevHX)**2-(hy-prevHY)**2));
+}
 // The harness takes the load after the lines pay out. The same progress
 // drives the figure, its attachment points and the replayed canopy.
 function loadedHarness(flight) {
@@ -38,7 +47,7 @@ export function suspensionSwing(open) {
 
 function poseAngles(f,h) {
   const swing=suspensionSwing(f?.canopy?.open??0);
-  const pitch=lerp(clamp(f?.pitch??0,-1.12,.75)*.76,1.34,h)+swing;
+  const pitch=lerp(clamp(f?.pitch??0,-1.12,.75)*.76,1.41,h)+swing;
   return angles.set(pitch,0,-clamp(f?.roll??0,-1.38,1.38)*(1-.82*h));
 }
 
@@ -55,20 +64,23 @@ function legSection(z) {
   const a=legSections[upper-1],b=legSections[upper];
   const t=clamp((z-a[0])/(b[0]-a[0]),0,1);
   const [xa,ya]=hangingLegs[upper-1], [xb,yb]=hangingLegs[upper];
-  return [lerp(a[1],b[1],t),lerp(a[2],b[2],t),lerp(xa,xb,t),lerp(ya,yb,t)];
+  const depthShift=lerp(hangingDepths[upper-1]-a[0],hangingDepths[upper]-b[0],t);
+  return [lerp(a[1],b[1],t),lerp(a[2],b[2],t),lerp(xa,xb,t),lerp(ya,yb,t),depthShift];
 }
 
 function hangLeg(p,out,side) {
-  const [centerX,centerY,x,y]=legSection(p.z);
-  const t=clamp((p.z-.123)/.695,0,1);
-  return out.set(side*(x-centerX),y-centerY,-.024*t);
+  const [centerX,centerY,x,y,depthShift]=legSection(p.z);
+  return out.set(side*(x-centerX),y-centerY,depthShift);
 }
 
-function looseLegFabric(p,side,out){
-  const [, ,x,y]=legSection(p.z);
-  const tuck=smoothstep(p.z,.27,.50);
-  const crease=.012*Math.sin(Math.abs(p.x)*35+p.z*16)*tuck;
-  return out.set(side*(x-.023+crease)-p.x,y+.036+crease-p.y,-.024*tuck);
+function looseLegFabric(p,out){
+  const [centerX,centerY,x,y,depthShift]=legSection(p.z);
+  const span=clamp(Math.abs(p.x)/centerX,0,1);
+  // Both halves keep the same centre seam and follow the two legs at their edges.
+  const slack=smoothstep(p.z,.27,.49)*(1-span*span);
+  const crease=slack*(.010*Math.cos(span*10-p.z*14)+.005*Math.sin(p.z*22));
+  const hemFold=.040*smoothstep(p.z,.64,.83)*(1-.35*span*span);
+  return out.set(p.x*(x/centerX-1),y-centerY+crease,depthShift-.012*slack-hemFold);
 }
 
 const armStationX=[.160,.249,.354,.369,.340,.318];
@@ -109,7 +121,7 @@ function hangFoot(p,full,midCorrection,side){
   const flex=smoothstep(p.z,.778,.868);
   full.lerp(hangLeg(v(side*.242,ankleY,ankleZ),midCorrection,side),flex);
   const y=p.y-ankleY,z=p.z-ankleZ;
-  const angle=1.59*flex;
+  const angle=1.12*flex;
   const endY=(Math.cos(angle)-1)*y-Math.sin(angle)*z;
   const endZ=Math.sin(angle)*y+(Math.cos(angle)-1)*z;
   const halfY=(Math.cos(angle/2)-1)*y-Math.sin(angle/2)*z;
@@ -119,13 +131,27 @@ function hangFoot(p,full,midCorrection,side){
   midCorrection.set(0,halfY-endY*.5,halfZ-endZ*.5);
 }
 
+// Bend the suspended forearm towards the brake stroke without shrinking it.
+// The midpoint corrects the chord of the rotation, as at the ankle.
+function brakeSleeve(p,seat,r,aft,isWing,sign,full,mid){
+  const flex=smoothstep(r,.48,.77)*(isWing?1-smoothstep(aft,.02,.25):1);
+  if(flex===0)return;
+  const y=p.y+seat.y-elbowCurve(armStationY,.60);
+  const z=p.z+seat.z-elbowCurve(armStationZ,.60);
+  const angle=1.48*flex;
+  const cos=Math.cos(angle)-1,sin=Math.sin(angle);
+  full.set(sign*.083*flex,y*cos+z*sin,z*cos-y*sin);
+  const halfCos=Math.cos(angle/2)-1,halfSin=Math.sin(angle/2);
+  mid.set(0,y*halfCos+z*halfSin-.5*full.y,z*halfCos-y*halfSin-.5*full.z);
+}
+
 // Deform a cross section around the arm's own centre line, preserving the fitted
 // glove and sleeve radius. The aft fabric folds toward that sleeve when the wing closes.
-function offsets(p,region,targets=Array.from({length:8},()=>v(0,0,0)),legSide=0) {
+function offsets(p,region,targets=Array.from({length:morphCount},()=>v(0,0,0)),legSide=0) {
   const x=Math.abs(p.x),sign=Math.sign(p.x), isWing=region==='wing',isArm=isWing||region==='arm';
   for(const target of targets)target.set(0,0,0);
   if(region==='leg'||region==='foot')hangLeg(p,targets[4],legSide);
-  if(region==='tail')looseLegFabric(p,legSide,targets[4]);
+  if(region==='tail')looseLegFabric(p,targets[4]);
   if(region==='foot')hangFoot(p,targets[4],targets[7],legSide);
   if(!isArm)return targets;
   const r=clamp((x-.16)/(.86-.16),0,1);
@@ -144,6 +170,7 @@ function offsets(p,region,targets=Array.from({length:8},()=>v(0,0,0)),legSide=0)
   // changing the player's selected lateral opening. Local forward is -Z.
   targets[side+5].set(0,.028*r*r,-.185*r*r);
   hangingSleeve(p,x,sign,r,centerZ,aft,isWing,targets[4]);
+  brakeSleeve(p,targets[4],r,aft,isWing,sign,targets[brakeEnd+side],targets[brakeMid+side]);
   return targets;
 }
 
@@ -151,8 +178,8 @@ function offsets(p,region,targets=Array.from({length:8},()=>v(0,0,0)),legSide=0)
 // glove and parachute brake socket on the same tracked shoulder-to-hand ray.
 const gripDelta=offsets(v(...grips),'arm');
 const sleeveOrigin=[.20,.045,-.355], sleeveLength=grips[0]-sleeveOrigin[0];
-const socketWeights=new Float64Array(7);
-function setArmMorphs(weights,wings,k,h,defaultOpen){
+const socketWeights=new Float64Array(morphCount);
+function setArmMorphs(weights,wings,k,h,defaultOpen,canopy){
   const side=k===0?'left':'right';
   const angle=wings?.[side+'ArmAngle'],depth=wings?.[side+'ArmDepth'];
   let closed=1-clamp(wings?.[side+'Open']??defaultOpen,0,1);
@@ -171,6 +198,9 @@ function setArmMorphs(weights,wings,k,h,defaultOpen){
   weights[k]=closed*(1-h);
   weights[k+2]=rise*(1-h);
   weights[k+5]=sweep*(1-h);
+  const brake=clamp(canopy?.[side+'Brake']??0,0,1);
+  weights[brakeEnd+k]=h*brake;
+  weights[brakeMid+k]=h*4*brake*(1-brake);
 }
 
 // The line endings use the very same morphs and attitude as the visible socket
@@ -182,9 +212,11 @@ export function pilotRigPoint(out,kind,side,flight,wings) {
   if(kind==='container')return out.set(0,.162,.100).applyEuler(poseAngles(flight,h));
   if(hand){
     const d=offsets(out,'arm',anchorOffsets),k=s<0?0:1;
-    setArmMorphs(socketWeights,wings,k,h,.65);
+    setArmMorphs(socketWeights,wings,k,h,.65,flight?.canopy);
     out.addScaledVector(d[k],socketWeights[k]).addScaledVector(d[k+2],socketWeights[k+2])
-      .addScaledVector(d[k+5],socketWeights[k+5]).addScaledVector(d[4],h);
+      .addScaledVector(d[k+5],socketWeights[k+5]).addScaledVector(d[4],h)
+      .addScaledVector(d[brakeEnd+k],socketWeights[brakeEnd+k])
+      .addScaledVector(d[brakeMid+k],socketWeights[brakeMid+k]);
   }
   return out.applyEuler(poseAngles(flight,h));
 }
@@ -197,7 +229,7 @@ const helmetCoverage = .35;
 
 function geometryBuffers(withMorphs) {
   return {pos:[],col:[],uvs:[],surface:[],indices:[],smoothIds:[],smoothMap:new Map(),points:new Map(),
-    morph:withMorphs ? Array.from({length:8},()=>[]) : null};
+    morph:withMorphs ? Array.from({length:morphCount},()=>[]) : null};
 }
 
 function pilotGeometries(){
@@ -595,7 +627,15 @@ function finishGeometry({pos,col,uvs,surface,indices,morph,smoothIds,smoothMap})
     geometry.morphTargetsRelative=true;
     geometry.morphAttributes.position=morph.map(d=>attribute(d,3));
     const seatNormals=normals(morph[4]);
+    const loadedNormals=(delta,weight=1,correction)=>normals(morph[4].map((d,i)=>d+weight*delta[i]+(correction?.[i]??0)));
+    const brakeNormals=[loadedNormals(morph[brakeEnd]),loadedNormals(morph[brakeEnd+1])];
     geometry.morphAttributes.normal=morph.map((delta,target)=>{
+      if(target>=brakeMid){
+        const side=target-brakeMid;
+        const half=loadedNormals(morph[brakeEnd+side],.5,delta);
+        return attribute(half.map((n,i)=>n-.5*(seatNormals[i]+brakeNormals[side][i])),3);
+      }
+      if(target>=brakeEnd)return attribute(brakeNormals[target-brakeEnd].map((n,i)=>n-seatNormals[i]),3);
       if(target===7){
         const half=normals(delta.map((d,i)=>d+.5*morph[4][i]));
         return attribute(half.map((n,i)=>n-.5*(seatNormals[i]+normal[i])),3);
@@ -688,8 +728,8 @@ export function createPilot(){
     }
     if(flight?.course?.id && flight.course.id!==courseId){courseId=flight.course.id;setCourseLight(sun,courseId);}
     const h=loadedHarness(flight),p=cloth.morphTargetInfluences;
-    setArmMorphs(p,wings,0,h,.55);
-    setArmMorphs(p,wings,1,h,.55);
+    setArmMorphs(p,wings,0,h,.55,flight?.canopy);
+    setArmMorphs(p,wings,1,h,.55,flight?.canopy);
     p[4]=h;
     // A midpoint correction keeps the ankle curve rounded between the two poses.
     p[7]=4*h*(1-h);

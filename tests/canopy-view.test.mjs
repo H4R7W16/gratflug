@@ -126,7 +126,7 @@ test('the rear chase view shows the canopy above a suspended pilot', () => {
   pilot.update(flight, {leftOpen: 0, rightOpen: 0});
   const cloth = pilot.mesh.children[0];
   assert.ok(cloth.rotation.x > 1.3);
-  assert.deepEqual(cloth.morphTargetInfluences, [0, 0, 0, 0, 1, 0, 0, 0]);
+  assert.deepEqual(cloth.morphTargetInfluences, [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]);
   pilot.update({phase: 'ready'});
   assert.equal(cloth.rotation.x, 0);
   assert.equal(cloth.morphTargetInfluences[4], 0);
@@ -215,4 +215,16 @@ test('extraction pays out behind the eyes and the final rig stays within its dra
   const tris=draws.reduce((n,m)=>n+(m.geometry.index.count/3)*(m.isInstancedMesh?m.count:1),0);
   assert.equal(draws.length,3);
   assert.ok(tris<4000 && cord.count>=60);
+});
+
+test('the deployed brake line follows a moving hand without depending on a bank change',()=>{
+  const canopy=createCanopyView(),cord=canopy.mesh.getObjectByName('Tragegurte und Fangleinen');
+  const f=active(1);
+  canopy.update(f);
+  const rev=cord.instanceMatrix.version;
+  f.canopy.rightBrake=.86;
+  canopy.update(f);
+  assert.ok(cord.instanceMatrix.version>rev);
+  const brake=pilotRigPoint(new THREE.Vector3(),'brake',1,f);
+  assert.ok(endpoints(cord).some(line=>line.start.distanceTo(brake)<.00002));
 });

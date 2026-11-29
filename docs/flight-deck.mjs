@@ -30,6 +30,26 @@ function courseCard({id, name}) {
 
 export function createFlightDeck({currentCourse, selectCourse, toBriefing, phase, restart, getMode, setMode}) {
   const atlas = byId('course-atlas'), plan = byId('flight-plan'), exit = byId('exit-panel');
+  const trailer = byId('trailer-panel'), trailerButton = byId('open-trailer');
+  const video = byId('trailer-video'), fallback = byId('trailer-fallback');
+  trailerButton.onclick = () => {
+    fallback.hidden = true;
+    if (!video.hasAttribute('src')) {
+      video.poster = video.dataset.poster;
+      video.src = byId('trailer-file').href;
+    }
+    trailer.showModal();
+    video.play().catch(error => {
+      if (trailer.open && !['NotAllowedError','AbortError'].includes(error.name)) fallback.hidden = false;
+    });
+  };
+  video.addEventListener('error', () => { fallback.hidden = false; });
+  byId('trailer-close').onclick = () => trailer.close();
+  trailer.addEventListener('close', () => {
+    video.pause();
+    if (video.readyState) video.currentTime = 0;
+    trailerButton.focus({preventScroll:true});
+  });
   const cards = byId('course-select');
   cards.append(...courseChoices.map(courseCard));
   let source, pendingAction;
