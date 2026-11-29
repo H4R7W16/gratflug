@@ -1,4 +1,8 @@
 import {t} from './i18n.mjs';
+import {loadTrailer} from './trailer-source.mjs';
+
+const video=document.querySelector('video');
+loadTrailer(video,video.getAttribute('src'));
 
 const copy=document.querySelector('#copy-link');
 const status=document.querySelector('#copy-status');

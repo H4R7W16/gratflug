@@ -1,4 +1,5 @@
 import {t as locText} from './i18n.mjs';
+import {loadTrailer} from './trailer-source.mjs';
 import {courseChoices} from './course-catalog.mjs';
 import {guideFor} from './course-text.mjs';
 import {FLIGHT_MODES} from './flight-modes.mjs';
@@ -36,7 +37,7 @@ export function createFlightDeck({currentCourse, selectCourse, toBriefing, phase
     fallback.hidden = true;
     if (!video.hasAttribute('src')) {
       video.poster = video.dataset.poster;
-      video.src = byId('trailer-file').href;
+      loadTrailer(video,byId('trailer-file').href);
     }
     trailer.showModal();
     video.play().catch(error => {
