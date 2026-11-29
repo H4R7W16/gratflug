@@ -85,6 +85,7 @@ export function pilotRigPoint(out,kind,side,flight,wings) {
   const s=side<0?-1:1, hand=kind==='brake',p=hand?grips:shoulders;
   out.set(p[0]*s,p[1],p[2]);
   const h=smoothstep(flight?.canopy?.open??0,.08,.95);
+  if(kind==='container')return out.set(0,.162,.100).applyEuler(poseAngles(flight,h));
   if(hand){
     const d=offsets(out,'arm',anchorOffsets),k=s<0?0:1;
     setArmMorphs(socketWeights,wings,k,h,.65);
@@ -169,33 +170,43 @@ function pilotGeometries(){
   loft([[-.525,0,.033,.08,.066,graphite],[-.47,0,.032,.134,.09,graphite],[-.402,0,.029,.224,.111,orange],
     [-.31,0,.023,.222,.133,orange],[-.15,0,.004,.202,.129,orange],[.00,0,-.017,.166,.11,graphite],
     [.14,0,-.026,.174,.105,graphite],[.24,0,-.041,.181,.105,orange],[.335,0,-.049,.138,.07,graphite]],{n:22});
-  // Shell, visor, gasket and vents share the independent neck articulation.
+  // The close-fitting chin bar, dark seal and smoked visor are part of the
+  // shell. Recessed vents and hinge plates use the same articulated geometry.
   batch=head;
-  const helmet=[[-.79,0,.101,.018,.025,graphite],[-.766,0,.114,.083,.079,graphite],
-    [-.731,0,.128,.118,.107,shell],[-.682,0,.134,.134,.126,shell],[-.622,0,.133,.14,.137,shell],
-    [-.568,0,.121,.133,.132,shell],[-.525,0,.097,.115,.108,shell],[-.491,0,.076,.089,.074,graphite],[-.477,0,.06,.051,.043,graphite]];
-  for(const row of helmet)row[2]+=.041;
-  loft(helmet,{n:36,power:.88,material:plastic,style(k,a,ps){
-    const p=ps[0],level=Math.sin(a),side=Math.abs(Math.cos(a));
-    if(k<4 && level<.66 && level>-.61)return {color:'#304658',mat:glass};
-    if(k<4 && (level<=-.60||level<.74))return {color:'#1e2c33',mat:plastic};
-    if(k===7||k===6 && level<-.13)return {color:graphite,mat:sole};
-    if(k===5 && side>.79 && level<.5)return {color:'#495c64',mat:plastic};
-    if(k>=3 && k<=6 && level>.31 && Math.abs(p.x)<.026)return {color:'#da6839',mat:plastic};
-    if(k===6 && level>.1)return {color:'#c6c2ab',mat:plastic};
-    return {color:shell,mat:plastic};
+  const helmet=[[-.791,0,.134,.009,.014,graphite],[-.774,0,.134,.076,.071,graphite],
+    [-.750,0,.146,.106,.091,shell],[-.717,0,.163,.121,.113,shell],[-.679,0,.174,.135,.129,shell],
+    [-.632,0,.173,.141,.137,shell],[-.584,0,.160,.137,.130,shell],[-.534,0,.141,.123,.109,shell],
+    [-.499,0,.121,.101,.077,graphite],[-.479,0,.103,.062,.043,graphite]];
+  loft(helmet,{n:40,power:.88,material:plastic,style(k,a){
+    if(a< -90)return k===0?{color:"#284554",mat:glass}:{color:graphite};
+    const level=Math.sin(a);
+    if(k<=4 && level>-.30 && level<.57)return {color:k<2?'#284554':'#364f60',mat:glass};
+    if(k<=4 && level>-.54 && level<.71)return {color:'#1b292f'};
+    if(k<4 && level<=-.54)return {color:'#485762'};
+    if(k>=7 || (k>=4 && level<-.40))return {color:'#293943',mat:tape};
+    if(k>=5 && level>.68 && level<.90)return {color:'#e17e4f'};
+    return {color:shell};
   }});
-  // Flush intake and exhaust slits follow local shell arcs rather than projecting
-  // freestanding pieces into the skyline.
   function shellAt(z,angle,gap=0){
-    const k=Math.max(0,helmet.findIndex((r,i)=>i<helmet.length-1 && z>=r[0] && z<=helmet[i+1][0]));
+    const k=Math.max(0,helmet.findIndex((r,i)=>i<helmet.length-1&&z>=r[0]&&z<=helmet[i+1][0]));
     const a=helmet[k],b=helmet[k+1],t=clamp((z-a[0])/(b[0]-a[0]),0,1);
     return v((lerp(a[3],b[3],t)+gap)*signedPow(Math.cos(angle),.88),
       lerp(a[2],b[2],t)+(lerp(a[4],b[4],t)+gap)*signedPow(Math.sin(angle),.88),z);
   }
-  for(const sign of [-1,1])for(const [z0,z1,a,delta] of [[-.639,-.578,1.12,.06],[-.565,-.532,.87,.075],[-.588,-.542,.25,.075]]){
-    const angle=sign>0?a:Math.PI-a, edge=angle+sign*delta;
-    part++;quad(shellAt(z0,angle,.0015),shellAt(z0,edge,.0015),shellAt(z1,edge,.0015),shellAt(z1,angle,.0015),sole,graphite,undefined,sign<0);
+  function shellPatch(side,z0,z1,a0,a1,gap,paint,mat){
+    const at=(z,a)=>shellAt(z,side>0?a:Math.PI-a,gap);
+    part++;
+    for(let i=0;i<3;i++){
+      const f=lerp(z0,z1,i/3),b=lerp(z0,z1,(i+1)/3);
+      quad(at(f,a0),at(f,a1),at(b,a1),at(b,a0),mat,paint,undefined,side<0);
+    }
+  }
+  for(const sign of [-1,1]){
+    shellPatch(sign,-.690,-.631,-.24,.39,.004,'#24323a',plastic);
+    shellPatch(sign,-.669,-.647,-.07,.18,.008,'#9ba5a3',metal);
+    for(const [a,z0,z1] of [[1.11,-.630,-.552],[.88,-.606,-.536],[.58,-.562,-.519]])
+      shellPatch(sign,z0,z1,a,a+.084,.0024,'#21343b',sole);
+    shellPatch(sign,-.557,-.507,.13,.26,.0028,'#78a3a8',plastic);
   }
 
   batch=suit;
@@ -239,13 +250,42 @@ function pilotGeometries(){
       if(!circ)return;
       return {tex:ps.map((p,i)=>uv(5,circ[i],(p.z-.123)/.695))};
     }});
-    const boot=[[.761,.230,.010,.051,.055,graphite],[.806,.241,.022,.066,.068,graphite],[.845,.247,.012,.069,.074,slate],
-      [.883,.257,.010,.071,.081,rubber],[.932,.266,-.002,.061,.084,rubber],[.948,.268,-.004,.060,.084,'#647176'],
-      [.958,.268,-.004,.060,.082,rubber]];
-    loft(boot,{side:sign,n:24,power:.74,tilt:-.17,material:sole,style(k,a,ps){
-      if(k===boot.length-1 && a< -90)return {color:rubber,tex:ps.map(p=>uv(3,.5+(sign*p.x-.268)/.121,.5-(p.y+.004)/.166))};
-      if(k===2&&Math.sin(a)>.32 && Math.cos(a)>.18)return {color:'#979d96'};
+    // A wider, offset forefoot, a high ankle cuff and a rolled toe make
+    // each foot read as a shoe from above, behind and beside the pilot.
+    const boot=[
+      [.774,.229,.019,.047,.048,graphite],[.807,.237,.026,.055,.064,graphite],
+      [.845,.245,.023,.059,.069,slate],[.876,.250,.008,.061,.064,graphite],
+      [.907,.257,-.011,.066,.056,'#4b5c62'],[.941,.267,-.023,.073,.051,slate],
+      [.976,.268,-.025,.067,.044,graphite],[.996,.267,-.024,.047,.030,rubber],
+      [1.005,.265,-.022,.022,.016,rubber],
+    ];
+    loft(boot,{side:sign,n:24,power:.78,tilt:-.10,material:tape,style(k,a,ps){
+      const level=Math.sin(a);
+      if(a< -90 && k===boot.length-1)return {color:'#31414a'};
+      if(level<-.63)return {color:'#17242b',mat:sole};
+      if(level<-.39 && k>1 && k<7)return {color:k===5?'#dd9f62':'#929990',mat:sole};
+      if(k>=6 || (k===5&&level<.14))return {color:'#29363c',mat:sole};
+      if(k>=2 && k<6 && level>.64)return {color:k===5?'#344750':'#23363e'};
+      if(k>1 && k<=4 && Math.cos(a)>.78 && level<.39)return {color:'#597d80'};
+      if(k===1 && level>.22)return {color:'#33474e'};
     }});
+    // Tongue and lace bars follow the shape instead of floating above the boot.
+    function treadAt(z,a,gap){
+      const k=Math.max(0,boot.findIndex((r,i)=>i<boot.length-1&&z>=r[0]&&z<=boot[i+1][0]));
+      const p=boot[k],q=boot[k+1],t=clamp((z-p[0])/(q[0]-p[0]),0,1);
+      const y=(lerp(p[4],q[4],t)+gap)*signedPow(Math.sin(a),.78);
+      return v(sign*(lerp(p[1],q[1],t)+(lerp(p[3],q[3],t)+gap)*signedPow(Math.cos(a),.78)),
+        lerp(p[2],q[2],t)+y,z+.10*y);
+    }
+    for(const [i,z] of [.851,.868,.885,.902,.919].entries()){
+      const angle=1.27-.019*i,other=Math.PI-angle;
+      part++;
+      quad(treadAt(z,angle,.003),treadAt(z-.014,other,.003),treadAt(z-.009,other,.003),treadAt(z+.005,angle,.003),plastic,'#9ca79d',undefined,sign<0);
+    }
+    for(const z of [.852,.878,.905,.935,.964]){
+      part++;
+      quad(treadAt(z,-1.99,.0018),treadAt(z,-1.09,.0018),treadAt(z+.008,-1.09,.0018),treadAt(z+.009,-1.99,.0018),sole,'#566165',undefined,sign<0);
+    }
     function tail(u,t){
       const x=(.085+.159*t)*u;
       const y=-.063+.086*t+.025*Math.sin(Math.PI*t)*(1-u*u)

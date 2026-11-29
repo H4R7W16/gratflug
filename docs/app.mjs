@@ -5,7 +5,7 @@ import {createWorld} from './world.mjs';
 import {courseChoices,loadCourse} from './course-catalog.mjs';
 import {createXR} from './xr.mjs';
 import {createCanopyView} from './canopy-view.mjs';
-import {guideFor, courseLengthLabel, courseHeightLoss, needsCanopyPrompt, targetLabel, resultStats, freeLine, hasHeightAssist} from './course-guide.mjs';
+import {guideFor, canopyOpeningLabel, courseLengthLabel, courseHeightLoss, needsCanopyPrompt, targetLabel, resultStats, freeLine, hasHeightAssist} from './course-guide.mjs';
 import {flightResult,freeBridgeResult} from './flight-result.mjs';
 import {drawPassagePlot} from './passage-plot.mjs';
 import {gateRoutesFor,withGateRoute} from './gate-routes.mjs';
@@ -545,7 +545,7 @@ function updateHUD(time){
     const opening=flight.canopy.open<1;
     el('gate-label').textContent=targetLabel(flight);
     action.disabled=opening;
-    el('canopy-label').textContent=opening?locText("Schirm öffnet …"):locText("Zur Auswertung");
+    el('canopy-label').textContent=opening?canopyOpeningLabel(flight.canopy.open):locText("Zur Auswertung");
     return;
   }
   action.disabled=false;

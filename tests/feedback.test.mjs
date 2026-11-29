@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {feedbackCue, pulseController} from '../docs/feedback.mjs';
+import {createFeedback, feedbackCue, pulseController} from '../docs/feedback.mjs';
 import {impactReport,normalizeSettings} from '../docs/settings.mjs';
 import {createFlightBoard} from '../docs/xr-board.mjs';
 
@@ -14,6 +14,21 @@ test('a maneuver pulses once until released; sustained speed pulses at a lower r
   assert.equal(feedbackCue(g,fast,2250).kind,'speed');
   assert.equal(feedbackCue(g,hard,3550).kind,'maneuver');
 });
+test('parachute feedback marks extraction and line tension only once each',()=>{
+  const pulses=[],feedback=createFeedback(()=>({haptics:true,sound:false}),(...args)=>pulses.push(args));
+  feedback.deploy();
+  const flight={phase:'canopy',canopy:{open:.14}};
+  feedback.update(flight,100);
+  assert.deepEqual(pulses,[[.34,70,0]]);
+  flight.phase='paused';
+  feedback.update(flight,120);
+  assert.deepEqual(pulses.at(-1),[0,0,0]);
+  flight.phase='canopy';flight.canopy.open=.42;
+  feedback.update(flight,200);
+  feedback.update(flight,500);
+  assert.deepEqual(pulses,[[.34,70,0],[0,0,0],[.29,78,0]]);
+});
+
 test('both XR actuator APIs are optional and never interrupt flight',async()=>{
   const calls=[];
   assert.equal(pulseController({},.5,60),false);

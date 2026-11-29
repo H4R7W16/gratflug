@@ -13,6 +13,10 @@ test('extraction precedes cell expansion, stays open during pause, and clears on
   const canopy = createCanopyView();
   const wing = canopy.mesh.getObjectByName('Schirmkappe');
   assert.equal(canopy.mesh.visible, false);
+  const extractor=canopy.mesh.getObjectByName('Hilfsschirm und Ausziehleine');
+  canopy.update(active(.10));
+  assert.equal(extractor.visible,true);
+  assert.equal(wing.visible,false);
   canopy.update(active(.18));
   const packed = bounds(wing);
   canopy.update(active(.56));
@@ -20,11 +24,32 @@ test('extraction precedes cell expansion, stays open during pause, and clears on
   canopy.update({phase: 'paused', canopy: {open: 1}});
   const full = bounds(wing);
   assert.equal(canopy.mesh.visible, true);
+  assert.equal(extractor.visible,false);
   assert.ok(opening.max.y > packed.max.y + 1.6);
   assert.ok(full.max.x > 2.5 && full.max.x > opening.max.x + .8);
   assert.ok(full.max.y - full.min.y > .9);
   canopy.update({phase: 'ready'});
   assert.equal(canopy.mesh.visible, false);
+});
+
+test('the extractor is deterministic when seeking and stays out of forward gaze',()=>{
+  const canopy=createCanopyView(),extractor=canopy.mesh.getObjectByName('Hilfsschirm und Ausziehleine');
+  const ray=new THREE.Raycaster();
+  for(const open of [.01,.07,.13,.27,.45,.8]){
+    const flight={...active(open),pitch:-.37,roll:.69};
+    canopy.update(flight);extractor.updateMatrixWorld(true);
+    const positions=extractor.geometry.attributes.position;
+    assert.ok(positions.array.every(Number.isFinite));
+    const saved=positions.array.slice();
+    extractor.geometry.computeBoundingSphere();
+    for(const x of [-.10,.10])for(const tilt of [-.19,0,.19]){
+      ray.set(vec(x,.035,0),vec(x,tilt,-1).normalize());
+      assert.equal(ray.intersectObject(extractor).length,0);
+    }
+    canopy.update(active(1));assert.equal(extractor.visible,false);
+    canopy.update(flight);
+    assert.deepEqual(positions.array,saved);
+  }
 });
 
 test('neutral gaze clears all equipment and looking up meets the underside', () => {
@@ -129,13 +154,15 @@ test('extraction pays out behind the eyes and the final rig stays within its dra
   const canopy=createCanopyView(),cord=canopy.mesh.getObjectByName('Tragegurte und Fangleinen'),nearest=new THREE.Vector3();
   for(const open of [.018,.08,.18,.32,.46,.70,1])for(const roll of [-1.04,0,1.04]){
     canopy.update({...active(open),roll:roll*(1-.8*open),pitch:-.48*(1-open)});
+    if(!cord.visible)continue;
     const lines=endpoints(cord);
     for(const side of [-1,1])for(const eye of [vec(side*.033,0,0),vec(side*.115,.07,-.07),vec(side*.115,.04,.08)]){
       const closest=Math.min(...lines.map(line=>eye.distanceTo(line.closestPointToPoint(eye,true,nearest))));
       assert.ok(closest>.055,'line at eye, open='+open+' clearance='+closest);
     }
   }
-  const tris=canopy.mesh.children.reduce((n,m)=>n+(m.geometry.index.count/3)*(m.isInstancedMesh?m.count:1),0);
-  assert.equal(canopy.mesh.children.length,3);
+  const draws=canopy.mesh.children.filter(m=>m.visible);
+  const tris=draws.reduce((n,m)=>n+(m.geometry.index.count/3)*(m.isInstancedMesh?m.count:1),0);
+  assert.equal(draws.length,3);
   assert.ok(tris<4000 && cord.count>=60);
 });

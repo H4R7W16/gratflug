@@ -37,6 +37,9 @@ test('only changes visible on the instruments upload a new texture',()=>{
   f.phase='canopy';f.canopy={open:.15};
   assert.equal(drawMeters(p,f,''),true);
   assert.ok(!p.words.some(w=>w.txt==='Trigger'));
+  assert.ok(p.words.some(w=>w.txt.includes('wird ausgezogen')));
+  f.canopy.open=.45;assert.equal(drawMeters(p,f,''),true);
+  assert.ok(p.words.some(w=>w.txt.includes('Kappe füllt sich')));
   f.canopy.open=.8;assert.equal(drawMeters(p,f,''),false);
   f.canopy.open=1;assert.equal(drawMeters(p,f,''),true);
   assert.ok(p.words.some(w=>w.txt==='Auswertung'));

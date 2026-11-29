@@ -86,6 +86,12 @@ export function glideRouteInfo(course) {
   };
 }
 
+export function canopyOpeningLabel(open) {
+  if(open<.22)return locText("Schirm wird ausgezogen …");
+  if(open<.83)return locText("Kappe füllt sich …");
+  return locText("Außenzellen füllen sich …");
+}
+
 // A missed finish with little height left calls for a manual deployment.
 export function needsCanopyPrompt(flight) {
   const reserve=flight.course?.canopyPromptClearance??(flight.course?.id==='oeschinensee'?150:undefined);
@@ -96,7 +102,7 @@ export function needsCanopyPrompt(flight) {
 export function targetLabel(flight) {
   if (needsCanopyPrompt(flight)) return locText("Ziel verfehlt · Schirm ziehen");
   if (flight.phase === 'canopy') {
-    const status=flight.canopy.open < 1 ? locText("Schirm öffnet …") : locText("Schirmflug");
+    const status=flight.canopy.open < 1 ? canopyOpeningLabel(flight.canopy.open) : locText("Schirmflug");
     return (flight.activity==='free'||flight.course.glideRoute) && flight.boundaryWarning ? status+' · Gebietsrand' : status;
   }
   if (flight.activity==='free') return flight.boundaryWarning?locText("Gebietsrand · ins Fluggebiet eindrehen"):'';

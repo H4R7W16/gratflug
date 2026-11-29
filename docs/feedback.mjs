@@ -85,7 +85,7 @@ export function pulseController(pad, strength, duration) {
 export function createFeedback(getSettings, vibrate, canVibrate = () => true, senseProximity = sampleFlightProximity) {
   const windGate = {next:0, armed:true};
   let hapticGate = {armed:true}, nextScan = 0, nearest = null;
-  let sampledFlight = false, hasPulsed = false;
+  let sampledFlight = false, hasPulsed = false, waitingForLineTension = false;
   let ctx, noise, wind, filter, stereo, nextWind=0;
   function activate() {
     if (!getSettings().sound) return;
@@ -158,6 +158,13 @@ export function createFeedback(getSettings, vibrate, canVibrate = () => true, se
   function update(f,now,force=false) {
     const flying=f.phase==='flying';
     updateHaptics(f,now);
+    if(waitingForLineTension && f.phase==="canopy" && f.canopy?.open>=.36){
+      waitingForLineTension=false;
+      pulse(.29,78,0);
+      accent(580,.24,.15,true);
+    }else if(f.phase!=="canopy" && f.phase!=="paused"){
+      waitingForLineTension=false;
+    }
     if(flying && audible()){
       const c=windCue(windGate,f.feedback,now);
       if(c?.kind==='maneuver') accent(1450,.15,.10,true);
@@ -179,8 +186,9 @@ export function createFeedback(getSettings, vibrate, canVibrate = () => true, se
     if(!soft&&!lava) accent(64,.20,.12);
   }
   function deploy(){
-    pulse(.46,115,0);
-    accent(1250,.42,.19,true);
+    waitingForLineTension=true;
+    pulse(.34,70,0);
+    accent(1490,.22,.13,true);
   }
   return {activate,update,impact,deploy,stopHaptics,gate:()=>accent(740,.18,.045),finish:()=>accent(575,.28,.065)};
 }

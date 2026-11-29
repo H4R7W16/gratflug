@@ -1,5 +1,5 @@
 import {t as locText} from './i18n.mjs';
-import {needsCanopyPrompt} from './course-guide.mjs';
+import {canopyOpeningLabel,needsCanopyPrompt} from './course-guide.mjs';
 import {freeGlideRatio} from './free-flight.mjs';
 
 export const HUD_LAYOUT = Object.freeze({
@@ -76,7 +76,7 @@ export function drawMeters(panel, f, target, pair = true) {
     locText("Tore ") + f.hits + '/' + f.course.gates.length;
   const drop = Math.round(f.freeDrop || 0);
   let status = target || '';
-  if (canopy) status = (open ? locText("Schirmflug") : locText("Schirm öffnet …")) + (boundary ? ' · Gebietsrand' : '');
+  if (canopy) status = (open ? locText("Schirmflug") : canopyOpeningLabel(f.canopy.open)) + (boundary ? ' · Gebietsrand' : '');
   else if (free && !status) status = numbers.format(Math.abs(drop)) + ' m ' + (drop < 0 ? locText("Höhengewinn") : locText("Höhenverlust"));
   const ratio = free && !boundary && !canopy ? freeGlideRatio(f) : null;
   const context = Number.isFinite(ratio) ? score + '   ·   Gleitzahl ' + glide.format(ratio) : score;

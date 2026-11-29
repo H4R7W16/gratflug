@@ -1,5 +1,8 @@
 // English copy for the player interface and in-headset graphics.
 export const english=Object.freeze({
+  "Schirm wird ausgezogen …": "Extracting parachute…",
+  "Kappe füllt sich …": "Inflating canopy…",
+  "Außenzellen füllen sich …": "Filling outer cells…",
   " · Blau: Felswände": " · Blue: cliff walls",
   " Am Gebietsrand kannst du zurück ins Gelände drehen.": " At the edge of the map, turn back toward the terrain.",
   " Du kannst deinen Flugweg frei wählen.": " You can choose your own flight line.",

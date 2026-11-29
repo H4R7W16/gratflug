@@ -35,7 +35,7 @@ test('a low missed goal offers manual deployment on both sides and the meadow re
     assert.match(targetLabel({...f, course, clearance:151}), /erneut anfliegen/);
     deployParachute(f);
     assert.equal(needsCanopyPrompt(f), false);
-    assert.match(targetLabel(f), /öffnet/);
+    assert.match(targetLabel(f), /Schirm wird ausgezogen/);
     for (let frame = 0; frame < 72 * 150 && f.phase === 'canopy'; frame++) {
       updateFlight(f, canopyControls(f, course.glideRoute.landing), 1/72);
     }

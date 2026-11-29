@@ -15,11 +15,11 @@ function foil(u,v,skin){
   const rib=.13*(1-v)+.23*belly*(1.4-v);
   const bulge=(.14+.05*belly)*cell**.66*front;
   const t=(skin+1)*.5;
-  const y=-.78*arch-.25*arch**3+.16*belly-.10*v
+  const y=-.78*arch-.25*arch**3+.18*belly-.10*v
     +lerp(-.56*rib-.92*bulge,rib+.64*bulge,t)*(1-.22*arch);
   const x=halfSpan*(1.06*u-.06*u**3);
   const z=-1.44+.32*arch+chord*v+(1-t)*.104*(1-v)**7
-    -.055*cell*(1-v)**4+.042*cell*v**4;
+    -.072*cell*(1-v)**4+.046*cell*v**4;
   return new THREE.Vector3(x,y,z);
 }
 
@@ -30,11 +30,11 @@ function reef(point,u,v,skin,middle){
   if(middle){
     const end=smoothstep(a,.40,1);
     return new THREE.Vector3(point.x*(.92-.22*end),
-      point.y*(.52-.18*end)-end*(.55+.20*v)+.085*bays*end,
+      point.y*(.52-.18*end)-end*(.65+.23*v+.17*u)+.115*bays*end,
       point.z*(.83-.35*end)+end*.18+.05*bays*(1-v));
   }
   return new THREE.Vector3(point.x*(.36+.13*v)+.12*Math.sin(u*11+v*4),
-    -.42*a+.19*Math.sin(u*16+v*3)*(.5+a)+skin*.05-.11*v,
+    -.34*a+.15*Math.sin(u*16+v*3)*(.5+a)+skin*.05-.12*v,
     point.z*.13+Math.sin(u*19+v*10)*.10+.16*a);
 }
 
@@ -74,13 +74,18 @@ function textile(){
         paint=mix(paint,${colour('#f0e8cd')},smoothstep(-.255-aa,-.255+aa,line));
         paint=mix(paint,${colour('#275762')},smoothstep(-.054-aa,-.054+aa,line));
         paint=mix(paint,${colour('#f6e5c4')},smoothstep(.026-aa,.026+aa,line));
-        paint=mix(paint,${colour('#1d414b')},smoothstep(.078-aa,.078+aa,line));
+        paint=mix(paint,${colour('#1d414b')},smoothstep(.100-aa,.100+aa,line));
         // Narrow contrasting ends and a sewn trailing hem frame the silhouette.
         paint=mix(paint,${colour('#214955')},smoothstep(.90,.905,a));
         paint=mix(paint,${colour('#cf7547')},smoothstep(.956,.962,v)*(1.-smoothstep(.974,.981,v))*.83);
         float tube=.68+.32*pow(max(scallop,0.),.52);
         float ribShade=.17*exp(-rib*21.);
         float top=step(0.,vPanel.z);
+        // Broad underside panels stay readable against both dark cliffs and sky.
+        float tailPatch=smoothstep(.78,.80,v)*(1.-smoothstep(.915,.925,v))*(1.-smoothstep(.72,.86,a));
+        paint=mix(paint,${colour('#d7ad7c')},tailPatch*(1.-top)*.61);
+        float binding=(1.-smoothstep(.009,.019,rib))*(1.-top)*smoothstep(.051,.073,v);
+        paint=mix(paint,${colour('#d1a169')},binding*.54);
         float light=tube-ribShade+.065*v+.10*top+.052*(1.-a)+.045*u;
         // Soft diagonal creases emanate from the loaded lower rib seams.
         float fan=sin(39.*v+rib*31.+2.2*sin(v*9.+floor(phase)*.66));
@@ -94,7 +99,7 @@ function textile(){
       }
     `);
   };
-  material.customProgramCacheKey=()=> 'gratflug-ramair-panel-v2';
+  material.customProgramCacheKey=()=> 'gratflug-ramair-panel-v3';
   return material;
 }
 
@@ -199,10 +204,87 @@ function buildSlider(){
   }};
 }
 
+// The orange pilot chute, pack and bridle share one small buffer. Space and
+// cloth fold are sampled directly from opening progress so a replay can seek.
+function buildExtraction(){
+  const vertices=[],indices=[],colors=[],tint=new THREE.Color();
+  function vertex(part,x,y,z,color){
+    const index=vertices.length;vertices.push({part,x,y,z});
+    tint.set(color).toArray(colors,index*3);return index;
+  }
+  function quad(a,b,c,d){indices.push(a,b,c,a,c,d);}
+  const rings=[[.025,.19],[.18,.15],[.31,.066],[.362,-.027],[.343,-.075]];
+  for(let k=0;k<rings.length-1;k++)for(let i=0;i<32;i++){
+    function fabric(r,j){
+      const a=j*Math.PI/16,scallop=Math.cos(a*8),radius=rings[r][0]*(1+.045*scallop);
+      const paint=r>=3?'#513e39':Math.floor(i/4)%2?'#e9c998':'#ed783e';
+      return vertex('extractor',radius*Math.cos(a),radius*Math.sin(a),rings[r][1]+.018*scallop,paint);
+    }
+    quad(fabric(k,i),fabric(k,i+1),fabric(k+1,i+1),fabric(k+1,i));
+  }
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/4,x=.343*Math.cos(a),y=.343*Math.sin(a);
+    quad(vertex('extractor',x-.004,y,-.075,'#ddc399'),vertex('extractor',x+.004,y,-.075,'#ddc399'),
+      vertex('extractor',.004,0,-.46,'#c4ab85'),vertex('extractor',-.004,0,-.46,'#c4ab85'));
+  }
+  // Two short crossed ribbons have a readable silhouette from either eye.
+  for(let axis=0;axis<2;axis++)for(let i=0;i<6;i++){
+    function cord(u,sign){return vertex('bridle',sign*(axis?.009:.012),axis,u,'#d79a52');}
+    quad(cord(i/6,-1),cord(i/6,1),cord((i+1)/6,1),cord((i+1)/6,-1));
+  }
+  const bagRings=[[-.155,.04,.04],[-.118,.119,.075],[.058,.13,.087],[.115,.106,.063],[.135,.025,.022]];
+  for(let k=0;k<bagRings.length-1;k++)for(let i=0;i<12;i++){
+    function pack(r,j){
+      const [z,w,h]=bagRings[r],a=j*Math.PI/6;
+      const shape=t=>Math.sign(t)*Math.pow(Math.abs(t),.48);
+      return vertex('bag',w*shape(Math.cos(a)),h*shape(Math.sin(a)),z,k===1?(i%3?'#4b5753':'#a16a44'):'#28383f');
+    }
+    quad(pack(k,i),pack(k,i+1),pack(k+1,i+1),pack(k+1,i));
+  }
+  const geo=new THREE.BufferGeometry(),positions=new THREE.Float32BufferAttribute(new Float32Array(vertices.length*3),3);
+  geo.setIndex(indices);
+  geo.setAttribute('position',positions.setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  const mesh=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));
+  mesh.name='Hilfsschirm und Ausziehleine';mesh.frustumCulled=false;mesh.visible=false;
+  const forward=new THREE.Vector3(0,0,1),axis=new THREE.Vector3(),anchor=new THREE.Vector3(),
+    pilot=new THREE.Vector3(),bag=new THREE.Vector3(),p=new THREE.Vector3(),bridleEnd=new THREE.Vector3();
+  const rotation=new THREE.Quaternion();
+  return {mesh,update(open,container,wing){
+    mesh.visible=open>.001&&open<.92;
+    if(!mesh.visible)return;
+    const reach=smoothstep(open,.002,.215),carry=smoothstep(open,.16,.67);
+    const collapse=1-smoothstep(open,.65,.92);
+    anchor.copy(container).lerp(wing.position,smoothstep(open,.055,.25));
+    pilot.copy(anchor).add(p.set(-.62*reach*collapse,lerp(.17,1.47,reach)*(1-.75*carry),lerp(.14,2.02,reach)*(1-.72*carry)));
+    axis.subVectors(pilot,anchor).normalize();
+    rotation.setFromUnitVectors(forward,axis);
+    const chuteScale=(.10+.69*smoothstep(open,.004,.13))*collapse;
+    const bagScale=smoothstep(open,.045,.11)*(1-smoothstep(open,.24,.43));
+    bag.copy(container).lerp(wing.position,smoothstep(open,.044,.19));
+    bridleEnd.copy(pilot).addScaledVector(axis,-.46*chuteScale);
+    for(let i=0;i<vertices.length;i++){
+      const {part,x,y,z}=vertices[i];
+      if(part==='bridle'){
+        p.lerpVectors(anchor,bridleEnd,z);
+        p.y-=.15*(1-reach)*Math.sin(z*Math.PI);
+        if(y)p.y+=x*collapse;else p.x+=x*collapse;
+      }else if(part==='bag'){
+        p.set(x*bagScale,y*bagScale,z*bagScale).applyQuaternion(rotation).add(bag);
+      }else{
+        const flutter=1+.07*Math.sin(open*91+Math.atan2(y,x)*3)*collapse;
+        p.set(x*chuteScale*flutter,y*chuteScale*flutter,z*chuteScale).applyQuaternion(rotation).add(pilot);
+      }
+      positions.setXYZ(i,p.x,p.y,p.z);
+    }
+    positions.needsUpdate=true;
+  }};
+}
+
 export function createCanopyView(){
   const mesh=new THREE.Group();mesh.name='Fallschirm';
   const wing=buildWing();mesh.add(wing);
-  const slider=buildSlider();
+  const slider=buildSlider(), extraction=buildExtraction(), container=new THREE.Vector3();
   const segments=[],skins=[],rows=[],cascades=[],brakes=[];
   const point=()=>new THREE.Vector3();
   function skin(u,v){
@@ -243,27 +325,33 @@ export function createCanopyView(){
   cords.name='Tragegurte und Fangleinen';cords.frustumCulled=false;
   cords.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   segments.forEach((s,i)=>cords.setColorAt(i,new THREE.Color(s.paint)));
-  mesh.add(cords,slider.mesh);
+  mesh.add(cords,slider.mesh,extraction.mesh);
   const up=new THREE.Vector3(0,1,0), center=point(), delta=point(), size=point();
   const orientation=new THREE.Quaternion(), matrix=new THREE.Matrix4(), corners=rows.map(r=>r.ring);
   let previousOpen=-1,previousRoll=NaN,previousPitch=NaN;
   const previousArms=new THREE.Vector4();
   function update(f,wings){
     const open=clamp(f?.canopy?.open??0,0,1);
-    mesh.visible=open>.012;
+    mesh.visible=open>.001;
     if(!mesh.visible){previousOpen=-1;return;}
     const roll=f.roll||0,pitch=f.pitch||0;
     const lo=wings?.leftOpen??.65,ro=wings?.rightOpen??.65,lr=wings?.leftRise??0,rr=wings?.rightRise??0;
     const fixedGrips=open>=.95 || (lo===previousArms.x && ro===previousArms.y && lr===previousArms.z && rr===previousArms.w);
     if(fixedGrips && open===previousOpen && Math.abs(roll-previousRoll)<.00004 && Math.abs(pitch-previousPitch)<.00004)return;
     previousOpen=open;previousRoll=roll;previousPitch=pitch;previousArms.set(lo,ro,lr,rr);
-    const lift=smoothstep(open,.04,.64), spread=smoothstep(open,.17,.86);
-    const centreAir=smoothstep(open,.13,.61), endAir=smoothstep(open,.54,.975);
+    pilotRigPoint(container,'container',0,f,wings);
+    const lift=smoothstep(open,.12,.64), trail=smoothstep(open,.03,.23), spread=smoothstep(open,.21,.88);
+    const centreAir=smoothstep(open,.22,.62), endAir=smoothstep(open,.56,.98);
     const packed=1-centreAir, half=centreAir*(1-endAir), full=centreAir*endAir;
+    wing.visible=open>=.141;
+    cords.visible=open>=.14;slider.mesh.visible=open>=.16;
     wing.morphTargetInfluences[0]=packed;wing.morphTargetInfluences[1]=half;
-    wing.position.set(0,.21+2.74*lift,.39+.57*Math.sin(Math.PI*lift)-.73*lift);
-    wing.scale.set(.12+.88*spread,.60+.4*spread,.45+.55*spread);
-    wing.rotation.z=clamp(-roll*.36,-.16,.16)*spread;
+    wing.position.set(container.x*(1-lift),
+      lerp(container.y+.025,2.95,lift)+.36*trail*(1-lift),
+      lerp(container.z+.06,-.34,lift)+1.14*trail*(1-lift));
+    wing.scale.set(.10+.90*spread,.55+.45*spread,.43+.57*spread);
+    wing.rotation.x=-.34*trail*(1-centreAir)+.16*Math.sin(Math.PI*centreAir);
+    wing.rotation.z=clamp(-roll*.36,-.16,.16)*spread+.20*half;
     wing.updateMatrix();
     for(const s of skins){
       s.out.copy(s.full).multiplyScalar(full).addScaledVector(s.bag,packed).addScaledVector(s.mid,half).applyMatrix4(wing.matrix);
@@ -305,6 +393,7 @@ export function createCanopyView(){
       matrix.compose(center,orientation,size);cords.setMatrixAt(i,matrix);
     }
     cords.instanceMatrix.needsUpdate=true;slider.update(corners,open);
+    extraction.update(open,container,wing);
   }
   update();return {mesh,update};
 }

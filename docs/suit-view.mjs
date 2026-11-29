@@ -81,7 +81,7 @@ export function placeChaseCamera(out, flight, yaw, settings = DEFAULT_CAMERA, de
   // through zero, without dragging the observer through the figure.
   const aft = Math.max(0, Math.min(1, settings.distance / 0.6));
   const lift = opening * opening * (3 - 2 * opening) * aft * aft * (3 - 2 * aft);
-  const distance = settings.distance + lift * Math.max(0, (desktop ? 2.8 : 1) - settings.distance);
+  const distance = settings.distance + lift * Math.max(0, (desktop ? 3.25 : 1) - settings.distance);
   const height = settings.height + lift * Math.max(0, (desktop ? 1.5 : 0.5) - settings.height);
   const cos = Math.cos(yaw), sin = Math.sin(yaw);
   const dx = side * cos + distance * sin, dd = side * sin - distance * cos;
