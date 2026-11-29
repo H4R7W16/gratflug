@@ -31,6 +31,7 @@ const el=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const requestedParams=new URL(location.href).searchParams;
 const requestedCourse=requestedParams.get('kurs');
+const openedAtStart=!['kurs','flug','absprung','route','hilfe','entdeckung'].some(key=>requestedParams.has(key));
 const requestedSurvey = courseChoices.find(c=>c.survey && c.id===requestedCourse);
 const initialCourse = COURSES.find(course => course.id === requestedCourse) || COURSES[0];
 const requestedOptions=readFlightOptions(requestedParams);
@@ -332,13 +333,17 @@ function updateCourseInfo() {
   setDiscoveryMapCourse(course);
   syncFinds(true);discoveryPanel.sync();
   game.dataset.course=course.id;
+  const welcome=openedAtStart && course.id===COURSES[0].id && flight.activity==='gates';
+  game.dataset.briefing=welcome?'welcome':'course';
+  el('entry').setAttribute('aria-labelledby',welcome?'welcome-title':'course');
   game.dataset.manualCurves=String(flight.activity!=='free' && !course.glideRoute && Boolean(course.corridor?.extreme));
   game.dataset.activity=flight.activity;
   updateChoiceControls();
-  document.title='Gratflug · '+course.name;
+  document.title=welcome?'Gratflug':'Gratflug · '+course.name;
   if(!el('course-atlas').open) el('choose-'+course.id).checked=true;
   updatePlanSummary();
   el('course-name').textContent=course.name;
+  el('welcome-course-name').textContent=course.name;
   const free=flight.activity==='free', line=free?selectedFreeLine(course,flight.exitId):null;
   const routeName=free?line?.label:course.gateRouteName;
   const routeTitle=routeName?course.name+' · '+routeName:course.name;
@@ -773,7 +778,6 @@ try {
    if(supported){
      const vr=el('vr'), launchButton=el('launch');
      vr.hidden=false;vr.className='primary';launchButton.className='glass';
-     launchButton.textContent=locText("Am Bildschirm fliegen");
      launchButton.before(vr);
      if(document.activeElement===launchButton)vr.focus({preventScroll:true});
    }

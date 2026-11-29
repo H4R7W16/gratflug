@@ -13,9 +13,12 @@
 <body>
 <main id="game" data-phase="ready">
   <canvas id="view" tabindex="0" aria-label="Dreidimensionale Wingsuit-Flugstrecke"></canvas>
+  <figure id="welcome-art">
+    <figcaption><span>Viamala · Graubünden</span><small>© swisstopo</small></figcaption>
+  </figure>
   <div class="shade" aria-hidden="true"></div>
   <header>
-    <div class="brand"><svg aria-hidden="true" viewBox="0 0 52 36"><path d="M1 33 21 2l11 17 5-7 14 21H34L21 15 9 33z" fill="currentColor"/></svg>GRATFLUG</div>
+    <div class="brand"><svg aria-hidden="true" viewBox="0 0 52 36"><path d="M1 33 21 2l11 17 5-7 14 21H34L21 15 9 33z" fill="currentColor"/></svg><span class="brand-name">GRATFLUG</span></div>
     <nav aria-label="Flugbedienung">
       <button id="help" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-3-2-6-2.4-9-1.4v13c3-1 6-.6 9 1.4 3-2 6-2.4 9-1.4v-13C18 3.6 15 4 12 6Zm0 0v13"/></svg>Anleitung</button>
       <button id="perspective" hidden type="button" aria-label="Ansicht wechseln" aria-pressed="false" title="Ansicht wechseln (V)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg><span id="view-label">Ego</span></button>
@@ -27,17 +30,26 @@
 
   <section id="entry" class="flight-deck" aria-labelledby="course">
     <div class="brief-panel">
-      <button id="open-atlas" class="atlas-return" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg>Kursauswahl</button>
-      <p class="deck-eyebrow" id="course-type">Offenes Alpental · Fiktive Landschaft</p>
-      <h1 id="course"><span id="course-name">Silbergrat</span></h1>
-      <p id="brief">Folge dem offenen Alpental. Richte dich früh auf das nächste Tor aus.</p>
+      <div class="welcome-copy">
+        <h1 id="welcome-title">Gratflug</h1>
+        <p>Fliege mit deinen Armen durch Schluchten, über Grate und unter Brücken.</p>
+      </div>
+      <div class="course-copy">
+        <p class="deck-eyebrow" id="course-type">Offenes Alpental · Fiktive Landschaft</p>
+        <h1 id="course"><span id="course-name">Silbergrat</span></h1>
+        <p id="brief">Folge dem offenen Alpental. Richte dich früh auf das nächste Tor aus.</p>
+      </div>
+      <div class="actions"><button id="launch" class="primary" type="button" disabled>Am Bildschirm fliegen</button><button id="vr" class="glass" type="button" hidden disabled><span class="visor" aria-hidden="true"></span>In VR fliegen</button></div>
+      <p class="welcome-course"><span>Erster Flug</span><strong id="welcome-course-name">Silbergrat</strong></p>
       <div class="brief-metrics" aria-label="Kursdaten">
         <div class="brief-metric"><small id="length-caption">Kurslänge</small><strong id="course-length">2,2 km</strong></div>
         <div class="brief-metric" id="line-start-field" hidden><small>Absprung</small><strong id="line-start"></strong></div>
         <div class="brief-metric" id="gate-count-field"><small>Tore</small><strong id="course-gates">11</strong></div>
       </div>
-      <button id="open-flight-plan" class="plan-summary" aria-haspopup="dialog" type="button"><span class="plan-title">Flug anpassen</span><span id="plan-summary-value">Torflug · Einsteiger</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h6m4 0h4M3 14h2m4 0h8"/><circle cx="11" cy="6" r="2"/><circle cx="7" cy="14" r="2"/></svg></button>
-      <div class="actions"><button id="launch" class="primary" type="button" disabled>Flug starten</button><button id="vr" class="glass" type="button" hidden disabled><span class="visor" aria-hidden="true"></span>In VR fliegen</button></div>
+      <div class="brief-nav">
+        <button id="open-atlas" class="atlas-return" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg>Kursauswahl</button>
+        <button id="open-flight-plan" class="plan-summary" aria-haspopup="dialog" type="button"><span class="plan-title">Flug anpassen</span><span id="plan-summary-value">Torflug · Einsteiger</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h6m4 0h4M3 14h2m4 0h8"/><circle cx="11" cy="6" r="2"/><circle cx="7" cy="14" r="2"/></svg></button>
+      </div>
       <div class="entry-secondary">
         <span id="geo-info"><a class="text-action" href="kursinfo.html?kurs=silbergrat">Kursinfo</a></span>
         <a class="text-action" href="about.html">Über Gratflug &amp; Kontakt</a>

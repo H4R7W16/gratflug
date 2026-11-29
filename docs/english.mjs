@@ -1,5 +1,7 @@
 // English copy for the player interface and in-headset graphics.
 export const english=Object.freeze({
+  "Erster Flug": "First flight",
+  "Fliege mit deinen Armen durch Schluchten, über Grate und unter Brücken.": "Use your arms to fly through gorges, over ridges and beneath bridges.",
   "Schirm wird ausgezogen …": "Extracting parachute…",
   "Kappe füllt sich …": "Inflating canopy…",
   "Außenzellen füllen sich …": "Filling outer cells…",
