@@ -4,8 +4,8 @@ import {setCourseLight} from './course-sky.mjs';
 const {clamp,lerp,smoothstep}=THREE.MathUtils;
 const v=(x,y,z)=>new THREE.Vector3(x,y,z);
 const orange='#df5e32', lightOrange='#f18143', graphite='#273640', slate='#40505a',
-  shell='#e9e7da', webbing='#303b40', rubber='#29323a', piping='#d3c2a5';
-const fabric=[.79,0], tape=[.84,0], plastic=[.35,.04], glass=[.14,.65], metal=[.30,.72], sole=[.92,0];
+  shell='#cdcfc8', webbing='#303b40', rubber='#29323a', piping='#d3c2a5';
+const fabric=[.79,0], tape=[.84,0], plastic=[.35,.04], glass=[.115,.52], metal=[.30,.72], sole=[.92,0];
 const islands=[[4,4,504],[516,4,504],[4,516,504],[516,516,248],[772,516,248],[516,772,248],[772,772,248]];
 function uv(chart,u,t){
   const [x,y,n]=islands[chart];
@@ -15,8 +15,22 @@ function uv(chart,u,t){
 const shoulders=[.180,.090,-.323], grips=[.86,.035,-.073];
 const angles=new THREE.Euler();
 const anchorOffsets=Array.from({length:7},()=>v(0,0,0));
+// The harness takes the load after the lines pay out. The same progress
+// drives the figure, its attachment points and the replayed canopy.
+function loadedHarness(flight) {
+  return smoothstep(flight?.canopy?.open??0,.25,.96);
+}
+
+export function suspensionSwing(open) {
+  const load=smoothstep(open,.28,.42);
+  const settling=1-smoothstep(open,.59,1);
+  return .19*load*settling*Math.sin((open-.30)*14);
+}
+
 function poseAngles(f,h) {
-  return angles.set(lerp(clamp(f?.pitch??0,-1.12,.75)*.76,1.34,h),0,-clamp(f?.roll??0,-1.38,1.38)*(1-.82*h));
+  const swing=suspensionSwing(f?.canopy?.open??0);
+  const pitch=lerp(clamp(f?.pitch??0,-1.12,.75)*.76,1.34,h)+swing;
+  return angles.set(pitch,0,-clamp(f?.roll??0,-1.38,1.38)*(1-.82*h));
 }
 
 function smoothCurve(points,t) {
@@ -27,7 +41,7 @@ function smoothCurve(points,t) {
 // Deform a cross section around the arm's own centre line, preserving the fitted
 // glove and sleeve radius. The aft fabric folds toward that sleeve when the wing closes.
 function offsets(p,region,targets=Array.from({length:7},()=>v(0,0,0))) {
-  const x=Math.abs(p.x),sign=Math.sign(p.x), isArm=region==='arm',isLeg=region==='leg';
+  const x=Math.abs(p.x),sign=Math.sign(p.x), isWing=region==='wing',isArm=isWing||region==='arm',isLeg=region==='leg';
   for(const target of targets)target.set(0,0,0);
   if(isLeg){
     const t=clamp((p.z-.14)/.72,0,1);
@@ -40,6 +54,11 @@ function offsets(p,region,targets=Array.from({length:7},()=>v(0,0,0))) {
   const side=sign<0?0:1;
   targets[side].set(-sign*(.46*r+.12*r*r),-.055*r+.018*Math.sin(Math.PI*r),
     .33*r+.147*r*r-.64*r*aft);
+  if(isWing){
+    const fold=r*smoothstep(aft,.055,.30);
+    targets[side].y-=fold*(.039+.018*Math.sin(aft*26));
+    targets[side].z-=.091*fold;
+  }
   targets[side+2].set(0,.275*r,0);
   // Sweep the sleeve and its trailing cloth around the shoulder without
   // changing the player's selected lateral opening. Local forward is -Z.
@@ -84,7 +103,7 @@ function setArmMorphs(weights,wings,k,h,defaultOpen){
 export function pilotRigPoint(out,kind,side,flight,wings) {
   const s=side<0?-1:1, hand=kind==='brake',p=hand?grips:shoulders;
   out.set(p[0]*s,p[1],p[2]);
-  const h=smoothstep(flight?.canopy?.open??0,.08,.95);
+  const h=loadedHarness(flight);
   if(kind==='container')return out.set(0,.162,.100).applyEuler(poseAngles(flight,h));
   if(hand){
     const d=offsets(out,'arm',anchorOffsets),k=s<0?0:1;
@@ -170,28 +189,58 @@ function pilotGeometries(){
   loft([[-.525,0,.033,.08,.066,graphite],[-.47,0,.032,.134,.09,graphite],[-.402,0,.029,.224,.111,orange],
     [-.31,0,.023,.222,.133,orange],[-.15,0,.004,.202,.129,orange],[.00,0,-.017,.166,.11,graphite],
     [.14,0,-.026,.174,.105,graphite],[.24,0,-.041,.181,.105,orange],[.335,0,-.049,.138,.07,graphite]],{n:22});
-  // The close-fitting chin bar, dark seal and smoked visor are part of the
-  // shell. Recessed vents and hinge plates use the same articulated geometry.
+  // Profile the chin, curved visor, brow and rounded crown as one shell
+  // so they all follow the same neck pivot and share smooth normals.
   batch=head;
-  const helmet=[[-.791,0,.134,.009,.014,graphite],[-.774,0,.134,.076,.071,graphite],
-    [-.750,0,.146,.106,.091,shell],[-.717,0,.163,.121,.113,shell],[-.679,0,.174,.135,.129,shell],
-    [-.632,0,.173,.141,.137,shell],[-.584,0,.160,.137,.130,shell],[-.534,0,.141,.123,.109,shell],
-    [-.499,0,.121,.101,.077,graphite],[-.479,0,.103,.062,.043,graphite]];
-  loft(helmet,{n:40,power:.88,material:plastic,style(k,a){
-    if(a< -90)return k===0?{color:"#284554",mat:glass}:{color:graphite};
-    const level=Math.sin(a);
-    if(k<=4 && level>-.30 && level<.57)return {color:k<2?'#284554':'#364f60',mat:glass};
-    if(k<=4 && level>-.54 && level<.71)return {color:'#1b292f'};
-    if(k<4 && level<=-.54)return {color:'#485762'};
-    if(k>=7 || (k>=4 && level<-.40))return {color:'#293943',mat:tape};
-    if(k>=5 && level>.68 && level<.90)return {color:'#e17e4f'};
-    return {color:shell};
-  }});
+  const helmet=[[-.796,0,.135,.015,.020,graphite],[-.786,0,.139,.048,.043,graphite],
+    [-.770,0,.145,.077,.065,graphite],[-.751,0,.154,.102,.087,shell],
+    [-.729,0,.165,.120,.104,shell],[-.703,0,.174,.130,.119,shell],
+    [-.673,0,.178,.139,.128,shell],[-.641,0,.177,.140,.133,shell],
+    [-.607,0,.170,.138,.133,shell],[-.572,0,.157,.131,.123,shell],
+    [-.538,0,.142,.120,.106,shell],[-.505,0,.124,.100,.081,graphite],
+    [-.479,0,.105,.064,.047,graphite]];
   function shellAt(z,angle,gap=0){
     const k=Math.max(0,helmet.findIndex((r,i)=>i<helmet.length-1&&z>=r[0]&&z<=helmet[i+1][0]));
     const a=helmet[k],b=helmet[k+1],t=clamp((z-a[0])/(b[0]-a[0]),0,1);
-    return v((lerp(a[3],b[3],t)+gap)*signedPow(Math.cos(angle),.88),
-      lerp(a[2],b[2],t)+(lerp(a[4],b[4],t)+gap)*signedPow(Math.sin(angle),.88),z);
+    return v((lerp(a[3],b[3],t)+gap)*signedPow(Math.cos(angle),.98),
+      lerp(a[2],b[2],t)+(lerp(a[4],b[4],t)+gap)*signedPow(Math.sin(angle),.98),z);
+  }
+  // Sample the edge of the visor and its seal at every section, so the edge
+  // follows the rounded profile instead of stepping across the shell grid.
+  const subdivisions=[6,1,8,1,6];
+  part++;
+  for(const side of [-1,1]){
+    const rings=helmet.map(([z],i)=>{
+      const edge=clamp(i/8,0,1)**2;
+      const bottom=lerp(-.36,.17,edge),top=lerp(.72,.26,edge);
+      const stops=[-Math.PI/2,bottom-.14,bottom,top,top+.11,Math.PI/2];
+      const ring=[];
+      for(let band=0;band<subdivisions.length;band++)for(let j=0;j<subdivisions[band];j++){
+        const a=lerp(stops[band],stops[band+1],j/subdivisions[band]);
+        ring.push(shellAt(z,side>0?a:Math.PI-a));
+      }
+      ring.push(shellAt(z,Math.PI/2));
+      return ring;
+    });
+    function finish(k,j){
+      if(k<8 && j>=7 && j<15)return [glass,k<4?'#253740':'#294450'];
+      if(k<8 && (j===6 || j===15))return [sole,'#1c282e'];
+      if(k<6 && j<6)return [plastic,j<3?'#2c3b43':'#515c61'];
+      if(k>=10 && j<7)return [tape,'#29363e'];
+      if(k>=6 && k<10 && j>=18 && j<20)return [plastic,'#c46f4c'];
+      return [plastic,j>=16?shell:'#adb5b2'];
+    }
+    for(let k=0;k<rings.length-1;k++)for(let j=0;j<rings[k].length-1;j++){
+      const [mat,paint]=finish(k,j);
+      quad(rings[k][j],rings[k][j+1],rings[k+1][j+1],rings[k+1][j],mat,paint,undefined,side<0);
+    }
+    for(const k of [0,rings.length-1]){
+      const [z,,y]=helmet[k],tip=v(0,y,z);
+      for(let j=0;j<rings[k].length-1;j++){
+        const [mat,paint]=finish(k,j);
+        tri(tip,rings[k][j],rings[k][j+1],mat,paint,undefined,(side<0)!==(k===0));
+      }
+    }
   }
   function shellPatch(side,z0,z1,a0,a1,gap,paint,mat){
     const at=(z,a)=>shellAt(z,side>0?a:Math.PI-a,gap);
@@ -202,11 +251,13 @@ function pilotGeometries(){
     }
   }
   for(const sign of [-1,1]){
-    shellPatch(sign,-.690,-.631,-.24,.39,.004,'#24323a',plastic);
-    shellPatch(sign,-.669,-.647,-.07,.18,.008,'#9ba5a3',metal);
-    for(const [a,z0,z1] of [[1.11,-.630,-.552],[.88,-.606,-.536],[.58,-.562,-.519]])
-      shellPatch(sign,z0,z1,a,a+.084,.0024,'#21343b',sole);
-    shellPatch(sign,-.557,-.507,.13,.26,.0028,'#78a3a8',plastic);
+    shellPatch(sign,-.655,-.610,-.17,.29,.004,'#222d31',tape);
+    shellPatch(sign,-.643,-.620,-.07,.17,.006,'#65797d',metal);
+    shellPatch(sign,-.638,-.626,-.012,.105,.008,'#252d32',plastic);
+    for(const [a,z0,z1] of [[1.11,-.625,-.562],[.89,-.605,-.548],[.64,-.574,-.530]])
+      shellPatch(sign,z0,z1,a,a+.074,.0027,'#273438',sole);
+    shellPatch(sign,-.779,-.749,-.78,-.64,.0035,'#1b2a30',tape);
+    shellPatch(sign,-.755,-.733,-.71,-.59,.0035,'#25363d',tape);
   }
 
   batch=suit;
@@ -250,24 +301,25 @@ function pilotGeometries(){
       if(!circ)return;
       return {tex:ps.map((p,i)=>uv(5,circ[i],(p.z-.123)/.695))};
     }});
-    // A wider, offset forefoot, a high ankle cuff and a rolled toe make
-    // each foot read as a shoe from above, behind and beside the pilot.
+    // A raised heel cup, wide forefoot and lifted toe support a rounded
+    // rubber outsole with a clear profile in the near chase camera.
     const boot=[
-      [.774,.229,.019,.047,.048,graphite],[.807,.237,.026,.055,.064,graphite],
-      [.845,.245,.023,.059,.069,slate],[.876,.250,.008,.061,.064,graphite],
-      [.907,.257,-.011,.066,.056,'#4b5c62'],[.941,.267,-.023,.073,.051,slate],
-      [.976,.268,-.025,.067,.044,graphite],[.996,.267,-.024,.047,.030,rubber],
-      [1.005,.265,-.022,.022,.016,rubber],
+      [.767,.226,.018,.047,.041,graphite],[.793,.233,.023,.056,.061,graphite],
+      [.817,.239,.021,.061,.067,slate],[.845,.245,.014,.063,.064,graphite],
+      [.873,.252,-.004,.061,.055,graphite],[.906,.259,-.014,.066,.048,'#4b5c62'],
+      [.937,.267,-.021,.073,.044,slate],[.964,.271,-.022,.071,.039,graphite],
+      [.984,.270,-.017,.058,.031,rubber],[.999,.268,-.012,.040,.023,rubber],
+      [1.008,.267,-.008,.016,.013,rubber],
     ];
-    loft(boot,{side:sign,n:24,power:.78,tilt:-.10,material:tape,style(k,a,ps){
+    loft(boot,{side:sign,n:24,power:.90,tilt:-.10,material:tape,style(k,a,ps){
+      if(a< -90 && k===boot.length-1)return {color:'#293136',mat:sole};
       const level=Math.sin(a);
-      if(a< -90 && k===boot.length-1)return {color:'#31414a'};
-      if(level<-.63)return {color:'#17242b',mat:sole};
-      if(level<-.39 && k>1 && k<7)return {color:k===5?'#dd9f62':'#929990',mat:sole};
-      if(k>=6 || (k===5&&level<.14))return {color:'#29363c',mat:sole};
-      if(k>=2 && k<6 && level>.64)return {color:k===5?'#344750':'#23363e'};
-      if(k>1 && k<=4 && Math.cos(a)>.78 && level<.39)return {color:'#597d80'};
-      if(k===1 && level>.22)return {color:'#33474e'};
+      if(level<-.56)return {color:k>=8?'#222b30':'#161f25',mat:sole};
+      if(level<-.37)return {color:k<4?'#526264':'#636b65',mat:sole};
+      if(k>=8 || (k===7 && level<.14))return {color:'#27333a',mat:sole};
+      if(k>=3 && k<7 && level>.64)return {color:'#283940'};
+      if(k<3 && level>.18)return {color:'#415257'};
+      if(k>2 && k<7 && Math.abs(Math.cos(a))>.75 && level<.29)return {color:'#4b6467'};
     }});
     // Tongue and lace bars follow the shape instead of floating above the boot.
     function treadAt(z,a,gap){
@@ -277,14 +329,18 @@ function pilotGeometries(){
       return v(sign*(lerp(p[1],q[1],t)+(lerp(p[3],q[3],t)+gap)*signedPow(Math.cos(a),.78)),
         lerp(p[2],q[2],t)+y,z+.10*y);
     }
-    for(const [i,z] of [.851,.868,.885,.902,.919].entries()){
-      const angle=1.27-.019*i,other=Math.PI-angle;
+    // The laces stay on the instep; the raised transverse tread clears the
+    // rubber skin as the sole curves into the toe.
+    for(const [i,z] of [.849,.866,.884,.903,.922].entries()){
+      const angle=1.29-.013*i,other=Math.PI-angle,drop=i%2===0?.012:-.012;
       part++;
-      quad(treadAt(z,angle,.003),treadAt(z-.014,other,.003),treadAt(z-.009,other,.003),treadAt(z+.005,angle,.003),plastic,'#9ca79d',undefined,sign<0);
+      quad(treadAt(z,angle,.0025),treadAt(z+drop,other,.0025),treadAt(z+drop+.0036,other,.0025),
+        treadAt(z+.0036,angle,.0025),tape,'#8a9391',undefined,sign<0);
     }
-    for(const z of [.852,.878,.905,.935,.964]){
+    for(const z of [.830,.854,.882,.912,.942,.965,.983])for(const a of [-2.37,-1.70,-1.03]){
       part++;
-      quad(treadAt(z,-1.99,.0018),treadAt(z,-1.09,.0018),treadAt(z+.008,-1.09,.0018),treadAt(z+.009,-1.99,.0018),sole,'#566165',undefined,sign<0);
+      quad(treadAt(z,a,.003),treadAt(z,a+.29,.003),treadAt(z+.009,a+.26,.003),
+        treadAt(z+.009,a+.035,.003),sole,'#384447',undefined,sign<0);
     }
     function tail(u,t){
       const x=(.085+.159*t)*u;
@@ -297,25 +353,33 @@ function pilotGeometries(){
       const us=[i/12,i/12,(i+1)/12,(i+1)/12],ts=[j/12,(j+1)/12,(j+1)/12,j/12];
       quad(...us.map((u,k)=>tail(u,ts[k])),fabric,orange,us.map((u,k)=>uv(1,.5+sign*u*.5,ts[k])),sign<0);
     }
-    region='arm';
+    region='wing';
     function wing(u,t,lower=false){
-      const x=.16+.656*u,front=smoothCurve([-.365,-.323,-.221,-.158,-.085],u);
-      const aft=.65-.746*u+.033*Math.sin(Math.PI*u);
-      const crown=Math.sin(Math.PI*t)*(.031+.0022*Math.pow(Math.sin(Math.PI*(u*6+.10*t)),2))*(1-.66*u);
-      const y=.012+.013*u+.019*Math.sin(Math.PI*u)-.059*t*(1-u)+crown;
-      const depth=lower ? (.024+.019*(1-u))*Math.sin(Math.PI*t)*(1-smoothstep(u,.88,1)) : 0;
-      return v(sign*x,y-depth,lerp(front,aft,t));
+      const x=.16+.656*u;
+      const front=smoothCurve([-.379,-.332,-.238,-.161,-.085],u);
+      const aft=.641-.746*u+.072*Math.sin(Math.PI*u)-.019*Math.sin(2*Math.PI*u);
+      const section=Math.sin(Math.PI*t);
+      const tight=1-smoothstep(u,.77,1);
+      const thickness=section*(.071-.036*u)*tight*(1.15-.42*t);
+      const ribs=.0028*section*Math.cos(u*12*Math.PI+.6*t)*tight;
+      const camber=.013+.019*u-.040*t*(1-u)+.014*section+ribs;
+      return v(sign*x,camber+thickness*(lower?-.46:.54),lerp(front,aft,t));
     }
     part++;
-    for(let i=0;i<28;i++)for(let j=0;j<13;j++){
-      const us=[i/28,i/28,(i+1)/28,(i+1)/28],ts=[j/13,(j+1)/13,(j+1)/13,j/13];
+    const spanSteps=24, upperSteps=11, lowerSteps=6;
+    for(let i=0;i<spanSteps;i++)for(let j=0;j<upperSteps;j++){
+      const us=[i/spanSteps,i/spanSteps,(i+1)/spanSteps,(i+1)/spanSteps];
+      const ts=[j/upperSteps,(j+1)/upperSteps,(j+1)/upperSteps,j/upperSteps];
       quad(...us.map((u,k)=>wing(u,ts[k])),fabric,orange,us.map((u,k)=>uv(0,u,ts[k])),sign<0);
     }
     part++;
-    for(let i=0;i<14;i++)for(let j=0;j<8;j++){
-      const us=[i/14,i/14,(i+1)/14,(i+1)/14],ts=[j/8,(j+1)/8,(j+1)/8,j/8];
-      quad(...us.map((u,k)=>wing(u,ts[k],true)),fabric,j===7?graphite:'#ba5333',undefined,sign>0);
+    for(let i=0;i<spanSteps;i++)for(let j=0;j<lowerSteps;j++){
+      const us=[i/spanSteps,i/spanSteps,(i+1)/spanSteps,(i+1)/spanSteps];
+      const ts=[j/lowerSteps,(j+1)/lowerSteps,(j+1)/lowerSteps,j/lowerSteps];
+      const paint=j===0?'#b65232':j===5?'#9f4c34':'#c76340';
+      quad(...us.map((u,k)=>wing(u,ts[k],true)),fabric,paint,undefined,sign>0);
     }
+    region='arm';
     loft([[.144,-.37,.032,.078,.078,orange],[.215,-.355,.050,.090,.081,orange],[.299,-.327,.064,.083,.074,orange],
       [.389,-.286,.071,.069,.061,lightOrange],[.467,-.232,.064,.065,.058,graphite],[.506,-.211,.055,.063,.057,slate],
       [.548,-.197,.048,.058,.052,orange],[.658,-.155,.045,.062,.054,orange],[.749,-.115,.037,.048,.043,graphite],
@@ -414,6 +478,9 @@ function flightSuitMaterial(sun){
         vec3 reflectedRay=inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix);
         float horizon=smoothstep(-.16,.19,reflectedRay.y);
         radiance+=mix(vec3(.08,.11,.12),vec3(.62,.76,.91),horizon);
+        float visor=(1.0-smoothstep(.117,.19,vTailoring.x))*smoothstep(.35,.50,vTailoring.y);
+        float grazing=pow(1.0-clamp(dot(geometryNormal,geometryViewDir),0.0,1.0),3.0);
+        radiance+=visor*mix(vec3(.025,.032,.039),vec3(.10,.19,.27),horizon)*(.55+.45*grazing);
         iblIrradiance+=vec3(.49,.55,.62)*PI;
         #include <lights_fragment_end>`);
   };
@@ -439,7 +506,7 @@ export function createPilot(){
       },undefined,()=>{ /* The vertex colours remain usable if the local atlas is unavailable. */ });
     }
     if(flight?.course?.id && flight.course.id!==courseId){courseId=flight.course.id;setCourseLight(sun,courseId);}
-    const h=smoothstep(flight?.canopy?.open??0,.08,.95),p=cloth.morphTargetInfluences;
+    const h=loadedHarness(flight),p=cloth.morphTargetInfluences;
     setArmMorphs(p,wings,0,h,.55);
     setArmMorphs(p,wings,1,h,.55);
     p[4]=h;

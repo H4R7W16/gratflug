@@ -1,5 +1,6 @@
 import * as THREE from './vendor/three.module.js';
-import {pilotRigPoint} from './pilot.mjs';
+import {pilotRigPoint,suspensionSwing} from './pilot.mjs';
+import {setCourseLight} from './course-sky.mjs';
 
 const {clamp,lerp,smoothstep}=THREE.MathUtils;
 const cells=7;
@@ -13,12 +14,12 @@ function foil(u,v,skin){
   const belly=Math.sin(Math.PI*v), front=Math.sqrt(Math.max(0,1-v));
   const chord=2.28-.40*arch;
   const rib=.13*(1-v)+.23*belly*(1.4-v);
-  const bulge=(.14+.05*belly)*cell**.66*front;
+  const bulge=(.157+.058*belly)*cell**.66*front;
   const t=(skin+1)*.5;
   const y=-.78*arch-.25*arch**3+.18*belly-.10*v
     +lerp(-.56*rib-.92*bulge,rib+.64*bulge,t)*(1-.22*arch);
   const x=halfSpan*(1.06*u-.06*u**3);
-  const z=-1.44+.32*arch+chord*v+(1-t)*.104*(1-v)**7
+  const z=-1.44+.32*arch+chord*v+(1-t)*.128*(1-v)**7
     -.072*cell*(1-v)**4+.046*cell*v**4;
   return new THREE.Vector3(x,y,z);
 }
@@ -43,20 +44,29 @@ const colour = hex => {
   return 'vec3('+[c.r,c.g,c.b].map(x=>x.toFixed(5)).join(',')+')';
 };
 
-function textile(){
+function textile(sun){
   const material=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});
   material.onBeforeCompile=shader=>{
+    shader.uniforms.canopySun={value:sun};
     shader.vertexShader=shader.vertexShader.replace('#include <common>',`
       #include <common>
       attribute vec3 panelUV;
       varying vec3 vPanel;
+      varying vec3 vClothNormal;
     `).replace('#include <begin_vertex>',`
       #include <begin_vertex>
+      {
+        #include <beginnormal_vertex>
+        #include <morphnormal_vertex>
+        vClothNormal=normalMatrix*objectNormal;
+      }
       vPanel=panelUV;
     `);
     shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`
       #include <common>
       varying vec3 vPanel;
+      varying vec3 vClothNormal;
+      uniform vec3 canopySun;
       float thread(float t,float width){
         float aa=max(fwidth(t),.0001);
         return (1.-smoothstep(width,width+aa,abs(fract(t+.5)-.5)))*(1.-smoothstep(.18,.5,aa));
@@ -97,13 +107,21 @@ function textile(){
         light*=1.-.055*weave;
         diffuseColor.rgb*=paint*light;
       }
+      vec3 n=normalize(vClothNormal)*(gl_FrontFacing?1.0:-1.0);
+      float sunFacing=dot(n,normalize(mat3(viewMatrix)*canopySun));
+      float skyFill=inverseTransformDirection(n,viewMatrix).y*.5+.5;
+      // Light passing through the nylon warms the shadowed underside. Cell
+      // openings and reinforcement tapes receive only reflected light.
+      float transmitted=step(vPanel.z,-.5)*max(-sunFacing,0.0)*.25;
+      float diffuse=.61+.28*skyFill+.38*max(sunFacing,0.0);
+      diffuseColor.rgb*=diffuse+transmitted*vec3(1.15,.92,.74);
     `);
   };
-  material.customProgramCacheKey=()=> 'gratflug-ramair-panel-v3';
+  material.customProgramCacheKey=()=> 'gratflug-ramair-panel-v4';
   return material;
 }
 
-function buildWing(){
+function buildWing(sun){
   const points=[],colours=[],panel=[],bag=[],middle=[],indices=[];
   const positions=new Map(), tint=new THREE.Color();
   function vertex(u,v,skin,paint=null,depth=0){
@@ -128,7 +146,10 @@ function buildWing(){
     for(const skin of [-1,1]){
       for(let j=0;j<chord.length-1;j++){
         const v=chord[j],v1=chord[j+1];
-        quad(vertex(u,v,skin),vertex(next,v,skin),vertex(next,v1,skin),vertex(u,v1,skin));
+        const a=vertex(u,v,skin),b=vertex(next,v,skin);
+        const c=vertex(next,v1,skin),d=vertex(u,v1,skin);
+        if(skin===1)quad(a,d,c,b);
+        else quad(a,b,c,d);
       }
     }
     // Recessed throat with lined upper/lower lips. The dark interior sits
@@ -153,8 +174,16 @@ function buildWing(){
   geo.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));
   geo.setAttribute('panelUV',new THREE.Float32BufferAttribute(panel,3));
   geo.morphAttributes.position=[new THREE.Float32BufferAttribute(bag,3),new THREE.Float32BufferAttribute(middle,3)];
+  geo.computeVertexNormals();
+  geo.morphAttributes.normal=geo.morphAttributes.position.map(position=>{
+    const pose=new THREE.BufferGeometry();
+    pose.setIndex(geo.index);
+    pose.setAttribute('position',position);
+    pose.computeVertexNormals();
+    return pose.getAttribute('normal');
+  });
   geo.computeBoundingSphere();
-  const wing=new THREE.Mesh(geo,textile());wing.name='Schirmkappe';
+  const wing=new THREE.Mesh(geo,textile(sun));wing.name='Schirmkappe';
   return wing;
 }
 
@@ -283,7 +312,10 @@ function buildExtraction(){
 
 export function createCanopyView(){
   const mesh=new THREE.Group();mesh.name='Fallschirm';
-  const wing=buildWing();mesh.add(wing);
+  const sun=new THREE.Vector3();
+  let lightCourse='silbergrat';
+  setCourseLight(sun,lightCourse);
+  const wing=buildWing(sun);mesh.add(wing);
   const slider=buildSlider(), extraction=buildExtraction(), container=new THREE.Vector3();
   const segments=[],skins=[],rows=[],cascades=[],brakes=[];
   const point=()=>new THREE.Vector3();
@@ -334,6 +366,11 @@ export function createCanopyView(){
     const open=clamp(f?.canopy?.open??0,0,1);
     mesh.visible=open>.001;
     if(!mesh.visible){previousOpen=-1;return;}
+    const courseId=f.course?.id??'silbergrat';
+    if(courseId!==lightCourse){
+      setCourseLight(sun,courseId);
+      lightCourse=courseId;
+    }
     const roll=f.roll||0,pitch=f.pitch||0;
     const lo=wings?.leftOpen??.65,ro=wings?.rightOpen??.65,lr=wings?.leftRise??0,rr=wings?.rightRise??0;
     const fixedGrips=open>=.95 || (lo===previousArms.x && ro===previousArms.y && lr===previousArms.z && rr===previousArms.w);
@@ -341,16 +378,17 @@ export function createCanopyView(){
     previousOpen=open;previousRoll=roll;previousPitch=pitch;previousArms.set(lo,ro,lr,rr);
     pilotRigPoint(container,'container',0,f,wings);
     const lift=smoothstep(open,.12,.64), trail=smoothstep(open,.03,.23), spread=smoothstep(open,.21,.88);
-    const centreAir=smoothstep(open,.22,.62), endAir=smoothstep(open,.56,.98);
+    const centreAir=smoothstep(open,.245,.62), endAir=smoothstep(open,.57,.98);
+    const swing=suspensionSwing(open);
     const packed=1-centreAir, half=centreAir*(1-endAir), full=centreAir*endAir;
     wing.visible=open>=.141;
     cords.visible=open>=.14;slider.mesh.visible=open>=.16;
     wing.morphTargetInfluences[0]=packed;wing.morphTargetInfluences[1]=half;
     wing.position.set(container.x*(1-lift),
       lerp(container.y+.025,2.95,lift)+.36*trail*(1-lift),
-      lerp(container.z+.06,-.34,lift)+1.14*trail*(1-lift));
+      lerp(container.z+.06,-.34,lift)+1.23*trail*(1-lift)-.54*swing);
     wing.scale.set(.10+.90*spread,.55+.45*spread,.43+.57*spread);
-    wing.rotation.x=-.34*trail*(1-centreAir)+.16*Math.sin(Math.PI*centreAir);
+    wing.rotation.x=-.34*trail*(1-centreAir)+.16*Math.sin(Math.PI*centreAir)-.69*swing;
     wing.rotation.z=clamp(-roll*.36,-.16,.16)*spread+.20*half;
     wing.updateMatrix();
     for(const s of skins){
@@ -365,6 +403,7 @@ export function createCanopyView(){
       center.set(0,0,0);for(const pair of r.anchors)center.add(pair[0]).add(pair[1]);
       center.multiplyScalar(.125);
       r.ring.lerpVectors(r.riser,center,.76-.67*smoothstep(open,.38,.91));
+      r.ring.y-=.075*(1-smoothstep(open,.18,.37));
       // The slider and lines leave the pack behind the helmet. Keep the two
       // groups outside the head until the rising bundle clears the shoulders.
       const paidOut=smoothstep(open,.18,.48);

@@ -9,6 +9,56 @@ const vec = (x, y, z) => new THREE.Vector3(x, y, z);
 const active = open => ({phase: 'canopy', canopy: {open}, roll: 0, pitch: 0});
 const bounds = mesh => new THREE.Box3().setFromObject(mesh);
 
+test('the pilot rises under line tension and seeking reconstructs the same opening pose', () => {
+  const canopy=createCanopyView(), pilot=createPilot(), suit=pilot.mesh.getObjectByName('Wingsuit');
+  const wing=canopy.mesh.getObjectByName('Schirmkappe');
+  function display(open) {
+    const f=active(open);
+    pilot.update(f);
+    canopy.update(f);
+    return {suit:suit.rotation.x, wing:wing.rotation.x, centre:wing.position.toArray()};
+  }
+  const payout=display(.22);
+  assert.ok(Math.abs(payout.suit)<.025,'extraction should precede the pilot swinging upright');
+  const load=display(.48);
+  assert.ok(load.suit>payout.suit+.28);
+  const suspension=display(1);
+  assert.ok(suspension.suit>1.3);
+  assert.ok(Math.abs(suspension.wing)<1e-6);
+  display(.28);
+  assert.deepEqual(display(.48),load);
+});
+
+test('the canopy lighting follows the folded cloth and the inflated surfaces', () => {
+  const wing=createCanopyView().mesh.getObjectByName('Schirmkappe');
+  const {normal, panelUV}=wing.geometry.attributes;
+  assert.ok(normal, 'canopy lighting needs a normal attribute');
+  const shapes=wing.geometry.morphAttributes.normal;
+  assert.equal(shapes.length,2);
+  const at=skin=>{
+    for(let i=0;i<panelUV.count;i++){
+      if(Math.abs(panelUV.getX(i))<1e-6 && Math.abs(panelUV.getY(i)-.37)<1e-6 && panelUV.getZ(i)===skin)return i;
+    }
+    assert.fail('central cloth vertex is missing');
+  };
+  const upper=at(1), lower=at(-1);
+  for(const normals of [normal,...shapes]){
+    assert.equal(normals.count,panelUV.count);
+    assert.ok(normals.array.every(Number.isFinite));
+    for(const index of [upper,lower]){
+      const direction=new THREE.Vector3().fromBufferAttribute(normals,index);
+      assert.ok(Math.abs(direction.length()-1)<1e-5);
+    }
+  }
+  const [packed,halfOpen]=shapes;
+  for(const inflated of [halfOpen,normal]){
+    assert.ok(inflated.getY(upper)>.5 && inflated.getY(lower)<-.5);
+  }
+  // Packed fabric can fold back onto itself. Its normals must reflect that fold.
+  assert.ok(Math.abs(packed.getY(upper)-normal.getY(upper))>.4);
+});
+
+
 test('extraction precedes cell expansion, stays open during pause, and clears on restart', () => {
   const canopy = createCanopyView();
   const wing = canopy.mesh.getObjectByName('Schirmkappe');
