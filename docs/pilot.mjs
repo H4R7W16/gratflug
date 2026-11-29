@@ -134,7 +134,10 @@ export function pilotRigPoint(out,kind,side,flight,wings) {
   return out.applyEuler(poseAngles(flight,h));
 }
 
-const neckPivot = v(0,.075,-.492);
+// The model origin is at the base of the skull. Its corresponding joint
+// sits in the suit collar and travels with the shoulders.
+const neckPivot = v(0,.078,-.575);
+const helmetOrigin = v(0,.089,-.633);
 const helmetCoverage = .35;
 
 function geometryBuffers(withMorphs) {
@@ -206,7 +209,8 @@ function pilotGeometries(){
       quad(v(a[0]-width,a[1],a[2]),v(a[0]+width,a[1],a[2]),v(b[0]+width,b[1],b[2]),v(b[0]-width,b[1],b[2]),mat,paint,undefined,true);
     }
   }
-  loft([[-.525,0,.033,.08,.066,graphite],[-.47,0,.032,.134,.09,graphite],[-.402,0,.029,.224,.111,orange],
+  loft([[-.583,0,.073,.053,.045,graphite],[-.554,0,.057,.065,.053,graphite],
+    [-.525,0,.043,.087,.061,graphite],[-.47,0,.032,.134,.09,orange],[-.402,0,.029,.224,.111,orange],
     [-.31,0,.023,.222,.133,orange],[-.15,0,.004,.202,.129,orange],[.00,0,-.017,.166,.11,graphite],
     [.14,0,-.026,.174,.105,graphite],[.24,0,-.041,.181,.105,orange],[.335,0,-.049,.138,.07,graphite]],{n:22});
   // Upright head sections put the volume over the forehead and the back
@@ -214,16 +218,17 @@ function pilotGeometries(){
   batch=head;
   const shellPart=++part;
   const headSections=[
-    [.046,-.623,.068,.092,.069],[.064,-.633,.088,.125,.091],
-    [.087,-.641,.105,.145,.100],[.113,-.644,.116,.146,.105],
-    [.145,-.650,.124,.145,.113],[.178,-.653,.128,.143,.122],
-    [.210,-.654,.127,.134,.126],[.241,-.652,.119,.119,.119],
-    [.266,-.648,.102,.099,.103],[.286,-.644,.081,.076,.077],
-    [.300,-.641,.047,.045,.041],[.306,-.639,.022,.023,.021],
+    [.050,-.620,.052,.082,.061],[.068,-.630,.077,.117,.079],
+    [.091,-.641,.099,.143,.095],[.113,-.647,.109,.147,.104],
+    [.143,-.654,.115,.138,.111],[.172,-.657,.121,.130,.120],
+    [.203,-.657,.123,.126,.124],[.231,-.655,.119,.118,.122],
+    [.255,-.652,.110,.103,.112],[.278,-.648,.093,.082,.091],
+    [.293,-.644,.067,.061,.064],[.302,-.641,.042,.040,.039],
+    [.306,-.640,.020,.022,.021],
   ];
   const visorEnd=1.43;
   const azimuths=[...Array.from({length:13},(_,i)=>i*visorEnd/12),
-    visorEnd+.068,...Array.from({length:9},(_,i)=>lerp(visorEnd+.155,Math.PI,i/8))];
+    visorEnd+.068,...Array.from({length:7},(_,i)=>lerp(visorEnd+.155,Math.PI,i/6))];
   function helmetAt(y,a,side,offset=0){
     const hi=Math.max(1,headSections.findIndex(row=>row[0]>=y));
     const first=headSections[hi-1], last=headSections[hi];
@@ -231,14 +236,15 @@ function pilotGeometries(){
     const axis=lerp(first[1],last[1],t);
     const cosine=Math.cos(a), depth=cosine>=0?3:4;
     const x=(lerp(first[2],last[2],t)+offset)*Math.sin(a);
-    return v(side*x,y,axis-(lerp(first[depth],last[depth],t)+offset)*cosine);
+    const arc=cosine>0?cosine**.84:cosine;
+    return v(side*x,y,axis-(lerp(first[depth],last[depth],t)+offset)*arc);
   }
   const visorRelief=[0,0,.0015,.0032,.0060,.0071,.0060,.0032,.0015,0,0,0,0,0];
   function helmetColumn(a,side){
     const temple=smoothstep(a,.97,visorEnd);
-    const jaw=.046+.030*smoothstep(a,1.24,Math.PI);
-    const lower=.119+.020*Math.sin(a)**2+.035*temple;
-    const upper=.225+.009*Math.cos(a)-.023*temple;
+    const jaw=.052+.033*smoothstep(a,.64,1.88)+.011*smoothstep(a,1.9,Math.PI);
+    const lower=.128+.016*Math.sin(a)**2+.034*temple;
+    const upper=.229+.006*Math.cos(a)-.032*temple;
     const brow=upper+.007;
     const levels=[jaw,lerp(jaw,lower,.40),lower-.006,
       lower,lerp(lower,upper,.28),lerp(lower,upper,.54),lerp(lower,upper,.79),upper,
@@ -247,11 +253,12 @@ function pilotGeometries(){
     return levels.map((y,i)=>helmetAt(y,a,side,face*visorRelief[i]));
   }
   function helmetPanel(zone,front,a){
-    if(front && zone>=3 && zone<7)return [glass,'#304854'];
-    if(front && (zone===2 || zone===7))return [sole,'#1c252b'];
-    if(zone<2)return [plastic,a<.95?'#35434a':'#46565b'];
-    if(zone===9 && a>1.66 && a<2.52)return [plastic,'#a75a41'];
-    return [plastic,zone>=8?shell:'#9fa6a4'];
+    if(front && zone>=3 && zone<7)return [glass,'#293e49'];
+    if(front && (zone===2 || zone===7))return [sole,'#202a2d'];
+    if(zone===0)return [tape,'#354248'];
+    if(zone===1 && a<.45)return [plastic,'#899895'];
+    if(zone===9 && a>1.83 && a<2.32)return [plastic,'#a75a41'];
+    return [plastic,shell];
   }
   for(const side of [-1,1]){
     const lastPart=part;
@@ -266,7 +273,7 @@ function pilotGeometries(){
       }
     }
     const crown=visorRelief.length-1;
-    for(const [row,center,paint] of [[0,v(0,.054,-.620),graphite],[crown,v(0,.309,-.639),shell]]){
+    for(const [row,center,paint] of [[0,v(0,.074,-.626),graphite],[crown,v(0,.309,-.640),shell]]){
       for(let j=0;j<columns.length-1;j++){
         tri(center,columns[j][row],columns[j+1][row],plastic,paint,undefined,(side<0)!==(row===crown));
       }
@@ -284,7 +291,7 @@ function pilotGeometries(){
           hinge(a+.101*radius*Math.cos(q),y+.016*radius*Math.sin(q)),mat,paint,undefined,side>0);
       }
     }
-    for(const [y,length] of [[.079,.18],[.090,.23],[.102,.25]]){
+    for(const [y,length] of [[.090,.145],[.102,.22],[.112,.248]]){
       part++;
       for(let i=0;i<4;i++){
         const a=length*i/4,b=length*(i+1)/4;
@@ -497,7 +504,7 @@ function finishGeometry({pos,col,uvs,surface,indices,morph,smoothIds,smoothMap})
     });
     geometry.boundingSphere=new THREE.Sphere(v(0,0,.08),1.38);
   }else{
-    geometry.translate(-neckPivot.x,-neckPivot.y,-neckPivot.z);
+    geometry.translate(-helmetOrigin.x,-helmetOrigin.y,-helmetOrigin.z);
     geometry.scale(.93,.92,.94);
     geometry.computeBoundingSphere();
   }
@@ -550,7 +557,10 @@ function flightSuitMaterial(sun){
         radiance+=mix(vec3(.08,.11,.12),vec3(.62,.76,.91),horizon);
         float visor=(1.0-smoothstep(.117,.19,vTailoring.x))*smoothstep(.35,.50,vTailoring.y);
         float grazing=pow(1.0-clamp(dot(geometryNormal,geometryViewDir),0.0,1.0),3.0);
-        radiance+=visor*mix(vec3(.028,.039,.047),vec3(.14,.23,.31),horizon)*(.60+.40*grazing);
+        float skyDistance=(reflectedRay.y-.16)*4.5;
+        float skyBand=exp(-skyDistance*skyDistance);
+        radiance+=visor*(mix(vec3(.025,.035,.042),vec3(.17,.23,.26),horizon)
+          +skyBand*vec3(.068,.087,.10))*(.52+.48*grazing);
         iblIrradiance+=vec3(.49,.55,.62)*PI;
         #include <lights_fragment_end>`);
   };
@@ -585,9 +595,11 @@ export function createPilot(){
     cloth.rotation.copy(poseAngles(flight,h));
     // The joint travels with the shoulders. Resolve the physical gaze in the
     // rig's heading frame, so torso pitch and bank cannot scale the head motion.
-    helmet.position.copy(neckPivot).applyQuaternion(cloth.quaternion);
+    helmet.position.copy(neckPivot);
+    helmet.position.z+=.024*h;
+    helmet.position.applyQuaternion(cloth.quaternion);
     helmet.rotation.copy(cloth.rotation);
-    const restingPitch=lerp(cloth.rotation.x,-.09,h);
+    const restingPitch=lerp(cloth.rotation.x+.08,-.07,h);
     helmet.rotation.x=Number.isFinite(wings?.headPitchDegrees)
       ? THREE.MathUtils.degToRad(wings.headPitchDegrees) : restingPitch;
     if(Number.isFinite(wings?.headRollDegrees))helmet.rotation.z=-THREE.MathUtils.degToRad(wings.headRollDegrees);

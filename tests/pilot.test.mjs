@@ -3,6 +3,17 @@ import assert from 'node:assert/strict';
 import * as THREE from '../docs/vendor/three.module.js';
 import {createPilot,pilotRigPoint} from '../docs/pilot.mjs';
 
+test('the helmet sits over the neck at the crown of the suspended pilot',()=>{
+  const pilot=createPilot(),helmet=pilot.mesh.getObjectByName('Wingsuit-Helm');
+  pilot.update({phase:'canopy',pitch:-.30,roll:.13,canopy:{open:1}});
+  pilot.mesh.updateMatrixWorld(true);
+  const shell=new THREE.Box3().setFromObject(helmet,true);
+  const middle=shell.getCenter(new THREE.Vector3());
+  assert.ok(Math.abs(middle.z-helmet.position.z)<.065,'the shell should sit above its neck joint');
+  assert.ok(middle.y>helmet.position.y+.06,'the head centre belongs above the joint');
+});
+
+
 test('the soles face the rear camera from above in wing flight and face down under the canopy',()=>{
   const pilot=createPilot(),cloth=pilot.mesh.getObjectByName('Wingsuit');
   const {index,attributes:{color}}=cloth.geometry;
@@ -87,12 +98,12 @@ test('the visor pitches one-for-one around the moving neck, independent of torso
   for(let i=1;i<pos.count;i++)if(pos.getZ(i)<pos.getZ(tip))tip=i;
   const radius=new THREE.Vector3().fromBufferAttribute(pos,tip).length();
   const bodyVertex=new THREE.Vector3().fromBufferAttribute(cloth.geometry.attributes.position,0);
-  assert.ok(radius>.28 && radius<.34);
+  assert.ok(radius>.13 && radius<.24);
   for(const canopy of [0,1]){
     f.canopy={open:canopy};
     pilot.update(f,{});
     const body=bodyVertex.clone().applyQuaternion(cloth.quaternion);
-    if(canopy===0)assert.ok(helmet.quaternion.angleTo(cloth.quaternion)<1e-6);
+    if(canopy===0)assert.ok(Math.abs(helmet.rotation.x-cloth.rotation.x-.08)<1e-8);
     joint.copy(helmet.position);
     let prior=null;
     for(const pitch of [-41,-18,0,24,48]){
@@ -103,7 +114,7 @@ test('the visor pitches one-for-one around the moving neck, independent of torso
       assert.ok(Math.abs(elevation-pitch)<1e-7);
       const tipWorld=new THREE.Vector3().fromBufferAttribute(pos,tip).applyMatrix4(helmet.matrixWorld);
       assert.ok(Math.abs(tipWorld.distanceTo(joint)-radius)<1e-7);
-      if(prior)assert.ok(tipWorld.distanceTo(prior)>.07);
+      if(prior)assert.ok(tipWorld.distanceTo(prior)>.28*radius);
       prior=tipWorld;
       assert.ok(bodyVertex.clone().applyQuaternion(cloth.quaternion).distanceTo(body)<1e-9);
       assert.ok(helmet.position.distanceTo(joint)<1e-9);
@@ -135,7 +146,7 @@ test('combined physical pitch and ear-to-shoulder roll remain one-for-one across
       assert.ok(Math.abs(measuredRoll-roll)<1e-7);
     }
     pilot.update(f,{});
-    if(open===0)assert.ok(helmet.quaternion.angleTo(cloth.quaternion)<1e-7);
+    if(open===0)assert.ok(Math.abs(helmet.rotation.x-cloth.rotation.x-.08)<1e-8);
     else assert.ok(Math.abs(helmet.rotation.x)<.25);
   }
 });
