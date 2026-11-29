@@ -3,6 +3,28 @@ import assert from 'node:assert/strict';
 import * as THREE from '../docs/vendor/three.module.js';
 import {createPilot,pilotRigPoint} from '../docs/pilot.mjs';
 
+test('the upper and lower arm wings meet at the leading edge under asymmetric tracking', () => {
+  const {mesh,update}=createPilot(), cloth=mesh.children[0];
+  const uv=cloth.geometry.attributes.uv, top=[], bottom=[];
+  for(let i=0;i<uv.count;i++){
+    const u=uv.getX(i),v=uv.getY(i);
+    if(u>4/1024 && u<508/1024 && Math.abs(v-(1-4.5/1024))<1e-6)top.push(i);
+    if(u>516/1024 && u<764/1024 && Math.abs(v-(1-516.5/1024))<1e-6)bottom.push(i);
+  }
+  assert.ok(top.length>=40 && bottom.length===top.length,'both cloth surfaces need the full leading edge');
+  const p=new THREE.Vector3(),q=new THREE.Vector3();
+  for(const pose of [{leftOpen:1,rightOpen:1},
+    {leftArmAngle:.31,rightArmAngle:1.1,leftArmDepth:.35,rightArmDepth:-.14}]){
+    update({phase:'flying',pitch:-.3,roll:.2},pose);
+    for(const i of top){
+      cloth.getVertexPosition(i,p);
+      assert.ok(bottom.some(j=>cloth.getVertexPosition(j,q).distanceToSquared(p)<1e-10),
+        'the flight wing must stay closed along the moving leading edge');
+    }
+  }
+});
+
+
 test('the chase pilot uses two physically lit surfaces and independent arm articulation',()=>{
   const {mesh,update}=createPilot(),cloth=mesh.children[0];
   assert.equal(mesh.children.length,2);
