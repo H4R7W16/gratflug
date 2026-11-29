@@ -15,6 +15,15 @@ function uv(chart,u,t){
 const shoulders=[.180,.090,-.323], grips=[.86,.035,-.073];
 const angles=new THREE.Euler();
 const anchorOffsets=Array.from({length:7},()=>v(0,0,0));
+const legSections=[
+  [.123,.089,-.032,.092,.091,graphite],[.205,.106,-.049,.099,.10,orange],[.323,.129,-.074,.097,.088,orange],
+  [.432,.162,-.085,.078,.074,graphite],[.494,.179,-.078,.071,.07,graphite],[.549,.190,-.057,.072,.075,slate],
+  [.656,.210,-.025,.069,.070,orange],[.758,.230,.006,.052,.057,orange],[.818,.246,.021,.051,.050,graphite],
+];
+const hangingLegs=[
+  [.103,-.035],[.116,-.062],[.139,-.109],[.158,-.137],[.170,-.127],
+  [.174,-.094],[.178,-.052],[.177,-.007],[.171,.016],
+];
 // The harness takes the load after the lines pay out. The same progress
 // drives the figure, its attachment points and the replayed canopy.
 function loadedHarness(flight) {
@@ -38,17 +47,67 @@ function smoothCurve(points,t) {
   return lerp(points[i],points[i+1],w);
 }
 
-function hangLeg(x,z,out) {
-  const t=clamp((z-.14)/.72,0,1);
-  return out.set(-x*.57*t,-.13*Math.sin(Math.PI*t)+.035*t,-.045*t);
+// Shape each leg about its centre line. Moving the centres together must
+// not shrink the padded leg cross sections or move the boots off the ankles.
+function legSection(z) {
+  const index=legSections.findIndex(row=>row[0]>=z);
+  const upper=index<0?legSections.length-1:Math.max(1,index);
+  const a=legSections[upper-1],b=legSections[upper];
+  const t=clamp((z-a[0])/(b[0]-a[0]),0,1);
+  const [xa,ya]=hangingLegs[upper-1], [xb,yb]=hangingLegs[upper];
+  return [lerp(a[1],b[1],t),lerp(a[2],b[2],t),lerp(xa,xb,t),lerp(ya,yb,t)];
+}
+
+function hangLeg(p,out,side) {
+  const [centerX,centerY,x,y]=legSection(p.z);
+  const t=clamp((p.z-.123)/.695,0,1);
+  return out.set(side*(x-centerX),y-centerY,-.024*t);
+}
+
+function looseLegFabric(p,side,out){
+  const [, ,x,y]=legSection(p.z);
+  const tuck=smoothstep(p.z,.27,.50);
+  const crease=.012*Math.sin(Math.abs(p.x)*35+p.z*16)*tuck;
+  return out.set(side*(x-.023+crease)-p.x,y+.036+crease-p.y,-.024*tuck);
+}
+
+const armStationX=[.160,.249,.354,.369,.340,.318];
+const armStationY=[.046,.010,-.068,-.101,-.112,-.091];
+const armStationZ=[-.365,-.312,-.265,-.340,-.480,-.637];
+const sleeveCenterY=[.040,.062,.053,.041,.035];
+
+function elbowCurve(points,t){
+  const at=clamp(t,0,1)*(points.length-1);
+  const i=Math.min(Math.floor(at),points.length-2), u=at-i;
+  const a=points[i], b=points[i+1];
+  const incoming=i===0?b-a:(b-points[i-1])*.5;
+  const outgoing=i+2===points.length?b-a:(points[i+2]-a)*.5;
+  return lerp(a,b,smoothstep(u,0,1))+u*(1-u)*((1-u)*incoming-u*outgoing);
+}
+
+function hangingSleeve(p,x,side,r,centerZ,aft,isWing,out){
+  const dx=elbowCurve(armStationX,r+.012)-elbowCurve(armStationX,r-.012);
+  const dz=elbowCurve(armStationZ,r+.012)-elbowCurve(armStationZ,r-.012);
+  const length=Math.hypot(dx,dz);
+  const extension=Math.max(0,x-grips[0]);
+  const cross=p.z-centerZ;
+  const armX=elbowCurve(armStationX,r)+(dx*extension-dz*cross)/length;
+  const armY=elbowCurve(armStationY,r)+p.y-smoothCurve(sleeveCenterY,r);
+  const armZ=elbowCurve(armStationZ,r)+(dz*extension+dx*cross)/length;
+  // The vented fabric hangs in folds beside the torso as the hands go up.
+  const slack=isWing?smoothstep(aft,.036,.32):0;
+  const fold=Math.sin(p.z*34+r*9)*.008*slack;
+  return out.set(side*lerp(armX,.140+.028*r+fold,slack)-p.x,
+    lerp(armY,.036+fold,slack)-p.y,
+    lerp(armZ,clamp(p.z*.57-.046,-.374,.212),slack)-p.z);
 }
 
 // Boots point back in the wing posture. Under a loaded harness the ankle
 // flexes so the forefoot points forward and the outsole faces the ground.
-function hangFoot(p,full,midCorrection){
+function hangFoot(p,full,midCorrection,side){
   const ankleZ=.814,ankleY=.014;
   const flex=smoothstep(p.z,.778,.868);
-  full.lerp(hangLeg(Math.sign(p.x)*.242,ankleZ,midCorrection),flex);
+  full.lerp(hangLeg(v(side*.242,ankleY,ankleZ),midCorrection,side),flex);
   const y=p.y-ankleY,z=p.z-ankleZ;
   const angle=1.59*flex;
   const endY=(Math.cos(angle)-1)*y-Math.sin(angle)*z;
@@ -62,11 +121,12 @@ function hangFoot(p,full,midCorrection){
 
 // Deform a cross section around the arm's own centre line, preserving the fitted
 // glove and sleeve radius. The aft fabric folds toward that sleeve when the wing closes.
-function offsets(p,region,targets=Array.from({length:8},()=>v(0,0,0))) {
+function offsets(p,region,targets=Array.from({length:8},()=>v(0,0,0)),legSide=0) {
   const x=Math.abs(p.x),sign=Math.sign(p.x), isWing=region==='wing',isArm=isWing||region==='arm';
   for(const target of targets)target.set(0,0,0);
-  if(region==='leg'||region==='foot')hangLeg(p.x,p.z,targets[4]);
-  if(region==='foot')hangFoot(p,targets[4],targets[7]);
+  if(region==='leg'||region==='foot')hangLeg(p,targets[4],legSide);
+  if(region==='tail')looseLegFabric(p,legSide,targets[4]);
+  if(region==='foot')hangFoot(p,targets[4],targets[7],legSide);
   if(!isArm)return targets;
   const r=clamp((x-.16)/(.86-.16),0,1);
   const centerZ=smoothCurve([-.365,-.321,-.207,-.149,-.073],r);
@@ -83,12 +143,7 @@ function offsets(p,region,targets=Array.from({length:8},()=>v(0,0,0))) {
   // Sweep the sleeve and its trailing cloth around the shoulder without
   // changing the player's selected lateral opening. Local forward is -Z.
   targets[side+5].set(0,.028*r*r,-.185*r*r);
-  // Full suspension brings the elbows outward and the grip just above each shoulder.
-  const hangX=smoothCurve([.16,.267,.373,.345,.31],r)+Math.max(0,x-.86)*.36;
-  const hangY=smoothCurve([.040,.042,.018,.068,.104],r);
-  const hangZ=smoothCurve([-.365,-.385,-.455,-.55,-.659],r);
-  const sourceY=smoothCurve([.040,.062,.053,.041,.035],r);
-  targets[4].set(sign*(hangX-x),hangY-sourceY-.22*r*aft,hangZ-centerZ-.76*r*aft);
+  hangingSleeve(p,x,sign,r,centerZ,aft,isWing,targets[4]);
   return targets;
 }
 
@@ -148,7 +203,7 @@ function geometryBuffers(withMorphs) {
 function pilotGeometries(){
   const suit=geometryBuffers(true), head=geometryBuffers(false), colors=new Map();
   let batch=suit;
-  let region='body',part=0;
+  let region='body',part=0,legSide=0;
   function vertex(p,paint,mat,tex){
     const {pos,col,uvs,surface,points,smoothMap,smoothIds,morph}=batch;
     const k=part+'|'+Math.round(p.x*100000)+'/'+Math.round(p.y*100000)+'/'+Math.round(p.z*100000);
@@ -161,7 +216,7 @@ function pilotGeometries(){
     if(!colors.has(paint))colors.set(paint,new THREE.Color(paint));
     const c=colors.get(paint);col.push(c.r,c.g,c.b);
     surface.push(mat[0],mat[1],tex?1:0);uvs.push(...(tex||[0,0]));
-    if(morph)offsets(p,region).forEach((d,j)=>morph[j].push(d.x,d.y,d.z));
+    if(morph)offsets(p,region,undefined,legSide).forEach((d,j)=>morph[j].push(d.x,d.y,d.z));
     return i;
   }
   function quad(a,b,c,d,mat,paint,coords,flip=false){
@@ -210,10 +265,30 @@ function pilotGeometries(){
     }
   }
   // A close-fitting collar under the helmet blends into the upper torso.
-  loft([[-.583,0,.075,.052,.044,graphite],[-.551,0,.061,.060,.049,graphite],
+  const torso=[
+    [-.583,0,.075,.052,.044,graphite],[-.551,0,.061,.060,.049,graphite],
     [-.514,0,.046,.082,.059,orange],[-.47,0,.032,.134,.09,orange],[-.402,0,.029,.224,.111,orange],
     [-.31,0,.023,.222,.133,orange],[-.15,0,.004,.202,.129,orange],[.00,0,-.017,.166,.11,graphite],
-    [.14,0,-.026,.174,.105,graphite],[.24,0,-.041,.181,.105,orange],[.335,0,-.049,.138,.07,graphite]],{n:22});
+    [.14,0,-.026,.174,.105,graphite],[.24,0,-.041,.181,.105,orange],[.335,0,-.049,.138,.07,graphite],
+  ];
+  loft(torso,{n:22});
+  function chest(x,z,gap=.006){
+    const j=torso.findIndex(row=>row[0]>=z), a=torso[j-1], b=torso[j];
+    const t=(z-a[0])/(b[0]-a[0]);
+    const width=lerp(a[3],b[3],t), depth=lerp(a[4],b[4],t);
+    return v(x,lerp(a[2],b[2],t)-depth*Math.sqrt(Math.max(0,1-(x/width)**2))-gap,z);
+  }
+  function chestTape(from,to,z,width,paint,gap=.007,steps=8,material=tape){
+    part++;
+    for(let i=0;i<steps;i++){
+      const a=lerp(from,to,i/steps), b=lerp(from,to,(i+1)/steps);
+      quad(chest(a,z-width,gap),chest(b,z-width,gap),chest(b,z+width,gap),chest(a,z+width,gap),material,paint);
+    }
+  }
+  // Chest restraint and main lift webbing sit over the suit at the front.
+  chestTape(-.145,.145,-.227,.012,webbing);
+  chestTape(-.035,.016,-.227,.015,'#46575c',.013,2,plastic);
+  chestTape(-.029,-.021,-.227,.011,'#788789',.016,1,metal);
   // Upright head sections put the volume over the forehead and the back
   // of the skull. The visor follows the curved opening between brow and jaw.
   batch=head;
@@ -332,10 +407,19 @@ function pilotGeometries(){
   }
   for(const sign of [-1,1]){
     region='body';
+    legSide=sign;
     rigTape([sign*.114,-.330],[sign*.121,-.147],.006,'#687678');
     rigTape([sign*.121,-.147],[sign*.094,.055],.006,'#626f71');
     rigTape([sign*.111,-.328],[sign*.117,-.147],.003,'#29373d');
     rigTape([sign*.117,-.147],[sign*.090,.055],.003,'#29373d');
+    const strap=[[-.423,.164],[-.402,.172],[-.31,.147],[-.227,.134],[-.15,.130],
+      [-.060,.125],[0,.120],[.081,.124],[.14,.132]];
+    part++;
+    for(let i=0;i<strap.length-1;i++){
+      const [z,x]=strap[i], [nextZ,nextX]=strap[i+1],w=.017;
+      quad(chest(sign*(x-w),z,.009),chest(sign*(x+w),z,.009),
+        chest(sign*(nextX+w),nextZ,.009),chest(sign*(nextX-w),nextZ,.009),tape,webbing,undefined,sign<0);
+    }
     // Sewn shoulder and flank webbing anchor the container to the wearer.
     band([[.153*sign,.112,-.438],[.180*sign,.099,-.382],[.180*sign,.095,-.321],[.170*sign,.104,-.26],[.156*sign,.097,-.16]],.018,webbing);
     band([[.149*sign,.114,-.436],[.174*sign,.102,-.382],[.174*sign,.097,-.321],[.164*sign,.107,-.26]],.0026,piping);
@@ -343,12 +427,22 @@ function pilotGeometries(){
     band([[hx,hy+.010,hz-.025],[hx,hy+.014,hz-.012],[hx,hy+.014,hz+.011],[hx,hy+.010,hz+.023]],.021,'#879695',metal);
     band([[hx,hy+.017,hz-.010],[hx,hy+.017,hz+.010]],.014,webbing);
     region='leg';
-    loft([[.123,.089,-.032,.092,.091,graphite],[.205,.106,-.049,.099,.10,orange],[.323,.129,-.074,.097,.088,orange],
-      [.432,.162,-.085,.078,.074,graphite],[.494,.179,-.078,.071,.07,graphite],[.549,.190,-.057,.072,.075,slate],
-      [.656,.210,-.025,.069,.070,orange],[.758,.230,.006,.052,.057,orange],[.818,.246,.021,.051,.050,graphite]],{side:sign,n:20,style(k,a,ps,circ){
+    loft(legSections,{side:sign,n:20,style(k,a,ps,circ){
       if(!circ)return;
       return {tex:ps.map((p,i)=>uv(5,circ[i],(p.z-.123)/.695))};
     }});
+    part++;
+    const start=legSections[1],end=legSections[2];
+    const thighLoop=(z,a)=>{
+      const t=(z-start[0])/(end[0]-start[0]);
+      const x=lerp(start[1],end[1],t), y=lerp(start[2],end[2],t);
+      return v(sign*(x+(lerp(start[3],end[3],t)+.004)*Math.cos(a)),
+        y+(lerp(start[4],end[4],t)+.004)*Math.sin(a),z);
+    };
+    for(let i=0;i<20;i++){
+      const a=2*Math.PI*i/20-Math.PI/2,b=2*Math.PI*(i+1)/20-Math.PI/2;
+      quad(thighLoop(.218,a),thighLoop(.218,b),thighLoop(.255,b),thighLoop(.255,a),tape,webbing,undefined,sign<0);
+    }
     region='foot';
     // The gaiter follows the ankle into a narrow flight shoe. The sole
     // stays low over the instep and rounds into the off-centre toe box.
@@ -416,7 +510,7 @@ function pilotGeometries(){
           shoeAt(start+.0038,a,.0041),tape,'#718081',undefined,sign<0);
       }
     }
-    region='leg';
+    region='tail';
     function tail(u,t){
       const x=(.085+.159*t)*u;
       const y=-.063+.086*t+.025*Math.sin(Math.PI*t)*(1-u*u)
@@ -424,8 +518,8 @@ function pilotGeometries(){
       return v(sign*x,y,.265+.547*t+.017*u*u*t);
     }
     part++;
-    for(let i=0;i<12;i++)for(let j=0;j<12;j++){
-      const us=[i/12,i/12,(i+1)/12,(i+1)/12],ts=[j/12,(j+1)/12,(j+1)/12,j/12];
+    for(let i=0;i<10;i++)for(let j=0;j<10;j++){
+      const us=[i/10,i/10,(i+1)/10,(i+1)/10],ts=[j/10,(j+1)/10,(j+1)/10,j/10];
       quad(...us.map((u,k)=>tail(u,ts[k])),fabric,orange,us.map((u,k)=>uv(1,.5+sign*u*.5,ts[k])),sign<0);
     }
     region='wing';

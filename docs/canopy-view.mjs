@@ -12,15 +12,15 @@ function foil(u,v,skin){
   const edge=Math.abs(u), arch=edge*edge;
   const cell=Math.abs(Math.sin((u+1)*cells*Math.PI/2));
   const belly=Math.sin(Math.PI*v), front=Math.sqrt(Math.max(0,1-v));
-  const chord=2.28-.40*arch;
-  const rib=.13*(1-v)+.23*belly*(1.4-v);
-  const bulge=(.157+.058*belly)*cell**.66*front;
+  const chord=2.31-.29*arch-.06*arch**3;
+  const rib=.119*(1-v)**1.13+.195*belly*(1.25-.55*v);
+  const bulge=(.105+.046*belly)*cell**.89*front;
   const t=(skin+1)*.5;
-  const y=-.78*arch-.25*arch**3+.18*belly-.10*v
-    +lerp(-.56*rib-.92*bulge,rib+.64*bulge,t)*(1-.22*arch);
-  const x=halfSpan*(1.06*u-.06*u**3);
-  const z=-1.44+.32*arch+chord*v+(1-t)*.128*(1-v)**7
-    -.072*cell*(1-v)**4+.046*cell*v**4;
+  const y=-.56*arch-.15*arch**3+.17*belly-.10*v
+    +lerp(-.62*rib-.73*bulge,rib+.60*bulge,t)*(1-.17*arch);
+  const x=halfSpan*(1.035*u-.035*u**3);
+  const z=-1.44+.24*arch+.10*arch**3+chord*v+(1-t)*.094*(1-v)**8
+    -.047*cell*(1-v)**4+.036*cell*v**4;
   return new THREE.Vector3(x,y,z);
 }
 
@@ -155,16 +155,17 @@ function buildWing(sun){
     // Recessed throat with lined upper/lower lips. The dark interior sits
     // behind an actual opening, separated by individual load-bearing ribs.
     const front=(x,s,z,paint)=>vertex(x,0,s,paint,z);
-    quad(front(u,1,0,'#ffd3a0'),front(next,1,0,'#ffd3a0'),front(next,.65,.24,'#a3432e'),front(u,.65,.24,'#a3432e'));
-    quad(front(u,-1,0,'#bc784f'),front(next,-1,0,'#bc784f'),front(next,-.61,.21,'#4c4344'),front(u,-.61,.21,'#4c4344'));
-    quad(front(u,.65,.24,'#322e35'),front(next,.65,.24,'#322e35'),front(next,-.61,.21,'#423740'),front(u,-.61,.21,'#423740'));
+    quad(front(u,1,0,'#da884e'),front(next,1,0,'#da884e'),front(next,.90,.038,'#ce7249'),front(u,.90,.038,'#ce7249'));
+    quad(front(u,.90,.038,'#ce7249'),front(next,.90,.038,'#ce7249'),front(next,.63,.283,'#743929'),front(u,.63,.283,'#743929'));
+    quad(front(u,-1,0,'#c37851'),front(next,-1,0,'#c37851'),front(next,-.57,.244,'#5c4942'),front(u,-.57,.244,'#5c4942'));
+    quad(front(u,.63,.283,'#332d31'),front(next,.63,.283,'#332d31'),front(next,-.57,.244,'#483831'),front(u,-.57,.244,'#483831'));
     quad(vertex(u,1,1,'#2c4246'),vertex(next,1,1,'#2c4246'),vertex(next,1,-1,'#25373e'),vertex(u,1,-1,'#25373e'));
   }
   for(let i=0;i<=cells;i++){
     const u=-1+2*i/cells,outer=i===0||i===cells;
     const stops=outer?chord:[0,.055,.15];
     for(let j=0;j<stops.length-1;j++){
-      const v=stops[j],v1=stops[j+1], paint=outer?'#2b5460':'#b87c55';
+      const v=stops[j],v1=stops[j+1], paint=outer?'#2b5460':'#8e583e';
       quad(vertex(u,v,1,paint),vertex(u,v1,1,paint),vertex(u,v1,-1,paint),vertex(u,v,-1,paint));
     }
   }
@@ -337,11 +338,11 @@ export function createCanopyView(){
       for(let pair=0;pair<2;pair++){
         const ribs=anchors.slice(pair*2,pair*2+2), trunk=point(), forks=[point(),point()];
         cascades.push({ring,ribs,trunk,forks});
-        line(ring,trunk,.0058,'#d3ccb5');
+        line(ring,trunk,.0052,'#b8b5a7');
         ribs.forEach((rib,j)=>{
-          line(trunk,forks[j],.0046,'#dcd6c1');
-          line(forks[j],rib[0],.0038,'#ece3cc');
-          line(forks[j],rib[1],.0038,'#ded6bd');
+          line(trunk,forks[j],.0042,'#c7c2af');
+          line(forks[j],rib[0],.0036,'#d2c9b4');
+          line(forks[j],rib[1],.0036,'#c8c0ab');
         });
       }
     }
