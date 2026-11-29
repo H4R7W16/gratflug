@@ -1,0 +1,31 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {Scene} from '../docs/vendor/three.module.js';
+import {COURSES,createFlight,setFlightActivity,startFlight,groundAt} from '../docs/flight.mjs';
+import {createWorld} from '../docs/world.mjs';
+import {discoveriesFor} from '../docs/discoveries.mjs';
+import {Group} from '../docs/vendor/three.module.js';
+
+const blankScenery=()=>({root:new Group(),update(){}});
+test('the anchored plume and its shared texture exist only for eligible free flight',()=>{
+  const course=COURSES[0], scene=new Scene(), world=createWorld(scene,course,blankScenery);
+  const f=createFlight(course);
+  world.update(f,1,true);
+  assert.equal(scene.getObjectByName('Farbige Rauchfahne'),undefined);
+  setFlightActivity(f,'free','passage');startFlight(f);
+  world.update(f,2,false);
+  assert.equal(scene.getObjectByName('Farbige Rauchfahne'),undefined);
+  f.elapsed=3;world.update(f,3,true);
+  const cloud=scene.getObjectByName('Farbige Rauchfahne'),site=discoveriesFor(course.id)[0];
+  assert.deepEqual(cloud.parent.position.toArray(),[site.source.x,groundAt(course,site.source.x,site.source.d),-site.source.d]);
+  const {uniforms}=cloud.material;
+  assert.equal(uniforms.uClock.value,3);
+  assert.equal(cloud.material.depthTest,true);assert.equal(cloud.material.depthWrite,false);
+  f.phase='paused';world.update(f,503,true);assert.equal(uniforms.uClock.value,3);
+  f.x=site.source.x;f.d=site.source.d-30;f.y=cloud.parent.position.y+10;f.phase='flying';
+  world.update(f,504,true);assert.equal(cloud.geometry.instanceCount,72);
+  f.d-=550;world.update(f,505,true);assert.equal(cloud.geometry.instanceCount,24);
+  world.update(f,506,false);assert.equal(cloud.parent.parent.visible,false);
+  let discarded=0;cloud.material.map.addEventListener('dispose',()=>discarded++);
+  world.dispose();assert.equal(discarded,1);assert.equal(scene.children.length,0);
+});

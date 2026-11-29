@@ -1,0 +1,7 @@
+#about { max-width: 58rem; }
+#about section { scroll-margin-block-start: 1rem; }
+#about [hidden] { display: none !important; }
+.languages { display: flex; flex-wrap: wrap; gap: .65rem; margin-block: 1.2rem; }
+.languages a { padding: .45rem .7rem; border: 1px solid currentColor; border-radius: .4rem; text-decoration: none; }
+.languages a[aria-current] { color: #10252b; background: #b3e5c7; }
+.course-credits { padding-inline-start: 1.25rem; line-height: 1.8; }

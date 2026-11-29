@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10252b"><title>Kursinfo | Gratflug</title>
+  <link rel="stylesheet" href="streckendaten.css"><link rel="icon" href="data:,">
+</head>
+<body>
+<a href="#fluglinie" class="skip">Zur Fluglinie springen</a>
+<main>
+  <nav aria-label="Kursnavigation"><div class="mast"><div class="wordmark"><svg viewBox="0 0 52 36" aria-hidden="true"><path d="M1 33 21 2l11 17 5-7 14 21H34L21 15 9 33z" fill="currentColor"/></svg><span>GRATFLUG</span></div><span class="page-name">Kursinfo</span></div>
+    <a id="back-to-course" class="return" href="./?kurs=silbergrat"><span>Zum Flugbriefing</span></a>
+  </nav>
+  <header>
+    <p class="place"><span data-guide="place">Gratflug</span><span aria-hidden="true" class="place-sep">/</span><span data-guide="kind">Fiktive Landschaft</span></p>
+    <h1>Kursinfo</h1>
+    <p class="intro" data-guide="brief">Erkunde die Tallinie, die Wertungstore und den Anflug auf das Ziel.</p>
+    <dl class="metrics" aria-label="Spielflug"><div><dt>Kurslänge</dt><dd data-length>…</dd></div><div><dt>Wertungstore</dt><dd data-gates>…</dd></div></dl>
+  </header>
+  <section aria-labelledby="fluglinie">
+    <h2 id="fluglinie">Fluglinie</h2><p data-guide="line"></p>
+    <figure><h3>Strecke von oben</h3>
+      <svg id="spiel-karte" viewBox="0 0 840 289" role="img" aria-label="Entworfene Tallinie mit Start, Toren und Ziel"></svg>
+      <div class="legend"><span><i class="key-line" aria-hidden="true"></i>Fluglinie</span><span><i class="key-gate" aria-hidden="true"></i>Tor</span><span><i class="key-pin" aria-hidden="true"></i>Deine Position</span><span data-for="silbergrat" hidden><i class="key-river"></i>Gebirgsbach</span><span data-for="feuerschlund" hidden><i class="key-lava"></i>Lava</span></div>
+      <figcaption data-guide="caption"></figcaption><p class="image-credit">Draufsicht in Flugrichtung von links nach rechts · Querabstände vergrößert</p>
+      <div class="controls"><label for="spiel-position">Position auf der Fluglinie</label><input id="spiel-position" type="range" min="0" max="100" step="1" value="0" disabled><output id="spiel-readout" for="spiel-position" aria-live="polite">Streckendaten werden geladen …</output></div>
+    </figure>
+    <figure data-for="feuerschlund" hidden class="flight-shot">
+      <img data-arch-photo width="1024" height="640" loading="lazy" decoding="async" alt="Anflug auf die erste Basaltöffnung. Ein türkisfarbenes Tor steht im Felsbogen über einem glühenden Lavastrom.">
+      <figcaption>Anflug auf den ersten Felsbogen. Das türkisfarbene Tor markiert die Öffnung über dem Lavastrom.</figcaption>
+    </figure>
+  </section>
+  <section aria-labelledby="flugtipp" class="tip">
+    <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 6-10 3 12 4-9h5m-3-3 3 3-3 3"/></svg><h2 id="flugtipp">Flugtipp</h2></div><p data-guide="tip"></p>
+  </section>
+  <section aria-labelledby="herkunft" class="sources"><h2 id="herkunft">Herkunft der Landschaft</h2><p data-guide="origin"></p>
+    <p data-for="silbergrat" hidden>Gestein, Waldboden und Baumkronen verwenden eigens für das Spiel erzeugte Texturen. Das fotografierte Tageslichtpanorama stammt von Poly Haven. <a href="https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky">Kloofendal 48d Partly Cloudy (CC0)</a></p>
+    <p data-for="feuerschlund" hidden>Das Basaltmaterial verwendet „Rock Face“ von Greg Zaal und Dario Barresi. Die Lavaplatten wurden für Gratflug erzeugt. <a href="https://polyhaven.com/a/rock_face">Rock Face (CC0)</a> · <a href="https://polyhaven.com/a/belfast_sunset_puresky">Belfast Sunset (CC0)</a></p>
+  </section>
+  <footer>Gratflug · Landschaft und Fluglinie für das Spiel entworfen</footer>
+</main>
+<script type="module" src="kursinfo.mjs"></script>
+</body>
+</html>

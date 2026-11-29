@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10252b"><title>Étretat · Kursinfo | Gratflug</title>
+  <link rel="stylesheet" href="streckendaten.css"><link rel="icon" href="data:,">
+</head>
+<body>
+<a href="#fluglinie" class="skip">Zur Fluglinie springen</a>
+<main data-course="etretat">
+  <nav aria-label="Kursnavigation"><div class="mast"><div class="wordmark"><svg viewBox="0 0 52 36" aria-hidden="true"><path d="M1 33 21 2l11 17 5-7 14 21H34L21 15 9 33z" fill="currentColor"/></svg><span>GRATFLUG</span></div><span class="page-name">Kursinfo</span></div>
+    <a id="back-to-course" class="return" href="./?kurs=etretat"><span>Zum Flugbriefing</span></a>
+  </nav>
+  <header>
+    <p class="place"><span data-guide="place">Alabasterküste · Normandie</span><span aria-hidden="true">/</span><span data-guide="kind">Reales Gelände</span></p>
+    <h1>Étretat</h1>
+    <p class="intro" data-guide="brief">Fliege auf der Seeseite an der Aiguille vorbei.</p>
+    <dl class="metrics"><div><dt>Kurslänge</dt><dd data-length>…</dd></div><div><dt>Wertungstore</dt><dd data-gates>…</dd></div></dl>
+  </header>
+  <section aria-labelledby="fluglinie">
+    <h2 id="fluglinie">Fluglinie</h2><p data-guide="line"></p>
+    <figure>
+      <h3>Höhenprofil der Außenlinie</h3>
+      <canvas id="profile" width="840" height="284" aria-label="Außenlinie von der Aiguille bis zum Zielring in der Bucht"></canvas>
+      <div class="legend"><span><i class="key-ground" aria-hidden="true"></i>Gelände und Wasser</span><span><i class="key-flight" aria-hidden="true"></i>Fluglinie</span><span><i class="key-pin" aria-hidden="true"></i>Deine Position</span></div>
+      <figcaption data-guide="caption"></figcaption>
+      <div class="controls"><label for="profile-distance">Position auf der Fluglinie</label><input id="profile-distance" type="range" min="0" max="100" step="1" value="0" disabled><output id="profile-readout" for="profile-distance" aria-live="polite">Streckendaten werden geladen …</output></div>
+    </figure>
+  </section>
+  <section aria-labelledby="flugtipp" class="tip"><h2 id="flugtipp">Flugtipp</h2><p data-guide="tip"></p></section>
+  <section aria-labelledby="herkunft" class="sources"><h2 id="herkunft">Herkunft der Landschaft</h2><p data-guide="origin"></p>
+    <dl>
+      <dt>Relief und Orthofoto</dt><dd>LiDAR vom 21. Juni 2024, SNO DYNALIT / IR ILICO und Labor M2C. Das Spiel übernimmt Gelände an Nadel und Kap in 1 m Rasterweite. Die Höhen wurden im Fluggebiet um +2,16 m an lokale IGN69-Kontrollpunkte angeglichen. Dahinter ergänzt eine gröbere Landschaft den Horizont. <a href="https://catalogue.theia.data-terra.org/meta/12ecd5e4-ce5f-4094-b91d-0134be946d75">DYNALIT-Katalog und Lizenz</a> · <a href="https://www.data.gouv.fr/datasets/mnt-lidar-hd">IGN LiDAR HD</a> · <a href="https://geoservices.ign.fr/bdortho">IGN BD ORTHO</a></dd>
+      <dt>Meer und Strand</dt><dd>Für das Spiel bleibt der Wasserstand fest bei +0,433 m IGN69. Der helle Kreis liegt am Kiesstrand vor der Promenade. <a href="https://doi.org/10.17183/MAREE_COURANTS_RAM">Shom, 2025. Références Altimétriques Maritimes</a></dd>
+    </dl>
+  </section>
+  <footer>DYNALIT / M2C · © IGN · Shom<br>Lage in WGS84 / UTM 31N · Spielhöhen auf IGN69 abgeglichen</footer>
+</main>
+<script type="module" src="kursinfo.mjs"></script>
+<script type="module" src="streckendaten.mjs"></script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10252b"><title>Viamala · Kursinfo | Gratflug</title>
+  <link rel="stylesheet" href="streckendaten.css"><link rel="stylesheet" href="viamala-profil.css"><link rel="icon" href="data:,">
+</head>
+<body>
+<a href="#fluglinie" class="skip">Zur Fluglinie springen</a>
+<main data-course="viamala">
+  <nav aria-label="Kursnavigation"><div class="mast"><div class="wordmark"><svg viewBox="0 0 52 36" aria-hidden="true"><path d="M1 33 21 2l11 17 5-7 14 21H34L21 15 9 33z" fill="currentColor"/></svg><span>GRATFLUG</span></div><span class="page-name">Kursinfo</span></div>
+    <a id="back-to-course" class="return" href="./?kurs=viamala"><span>Zum Flugbriefing</span></a>
+  </nav>
+  <header>
+    <p class="place"><span data-guide="place">Hinterrhein · Graubünden</span><span aria-hidden="true" class="place-sep">/</span><span data-guide="kind">Reales Gelände</span></p>
+    <h1>Viamala</h1>
+    <p class="intro" data-guide="brief">Ein Tiefflug über dem Hinterrhein. Die Fluglinie folgt den Biegungen der Viamala zwischen Zillis und Thusis. Hier kannst du vor dem Start sehen, wie viel Raum die Felswände lassen.</p>
+    <dl class="metrics" aria-label="Spielflug"><div><dt>Kurslänge</dt><dd data-length>…</dd></div><div><dt>Wertungstore</dt><dd data-gates>…</dd></div><div id="via-drop-metric" hidden><dt>Höhenverlust bis zum Ziel</dt><dd id="via-drop">…</dd></div></dl>
+    <div id="via-routes" class="via-routes" role="group" aria-label="Torroute wählen" hidden><span>Torroute</span></div>
+  </header>
+  <section aria-labelledby="fluglinie">
+    <h2 id="fluglinie">Fluglinie</h2><p data-guide="line"></p>
+    <figure class="gorge-figure">
+      <div id="via-aerial" hidden>
+        <h3>Torlinie über dem Hinterrhein</h3>
+        <svg id="via-map" viewBox="0 0 660 360" role="img" aria-label="Genordetes Luftbild mit Luftstart, Wertungstoren und Zielring"></svg>
+        <p class="image-credit">Luftbild © swisstopo</p>
+      </div>
+      <div class="gorge-charts">
+        <div id="via-classic-plan"><h3>Fluglinie von oben</h3><svg id="plan" viewBox="0 0 420 162" role="img" aria-label="Draufsicht mit Start, Ziel und Toren"></svg></div>
+        <div id="via-elevation" hidden><h3>Höhenprofil</h3><svg id="via-height" viewBox="0 0 420 196" role="img" aria-label="Höhen der Torlinie und des Geländes vom Luftstart bis zum Zielring"></svg></div>
+        <div><h3>Querschnitt in Flugrichtung</h3><svg id="cross" viewBox="0 0 420 162" role="img" aria-label="Gelände, vorgesehene Flughöhe und seitliche Wandabstände"></svg></div>
+      </div>
+        <div class="legend"><span><i class="key-line" aria-hidden="true"></i>Fluglinie</span><span><i class="key-gate" aria-hidden="true"></i>Tor</span><span id="via-wall-key" hidden><i class="key-walls" aria-hidden="true"></i><span></span></span><span id="via-ground-key" hidden><i class="key-ground" aria-hidden="true"></i>Gelände</span><span><i class="key-pin" aria-hidden="true"></i>Deine Position</span></div><figcaption data-guide="caption"></figcaption><p id="via-narrow-note" class="image-credit">Bei Streckenmeter 454 liegen die Wände auf der vorgesehenen Flughöhe rund drei Meter auseinander. Der Querstrich im Profil zeigt den verfügbaren Platz.</p><p id="via-map-hint" class="image-credit" hidden>Tippe auf das Luftbild oder das Höhenprofil, um die Position zu wechseln.</p><div class="controls"><label for="via-position">Position auf der Fluglinie</label><input id="via-position" aria-controls="plan via-map via-height cross" type="range" min="0" max="100" step="1" value="0" disabled><output id="via-readout" for="via-position" aria-live="polite">Streckendaten werden geladen …</output></div>
+    </figure><p class="technical">Geringster vorgesehener Abstand zum Boden auf der Fluglinie <strong id="low-point">…</strong>.</p>
+  </section>
+  <section aria-labelledby="flugtipp" class="tip">
+    <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 6-10 3 12 4-9h5m-3-3 3 3-3 3"/></svg><h2 id="flugtipp">Flugtipp</h2></div><p data-guide="tip"></p>
+  </section>
+  <section aria-labelledby="herkunft" class="sources"><h2 id="herkunft">Herkunft der Landschaft</h2><p data-guide="origin"></p>
+<dl>
+<dt>Gelände und Fluss</dt><dd>Die Felswände und die Sohle beruhen auf dem Höhenmodell swissALTI3D von 2023. Im Schluchtkern beträgt die Rasterweite 2 m, im Umfeld 8 m. Die Referenz für den Verlauf ist die Gewässerachse des Hinterrheins aus swissTLM3D. Das Spiel prüft Kontakte am Höhenmodell der sichtbaren Felswände und der Schluchtsohle. <a href="https://www.swisstopo.admin.ch/de/hoehenmodell-swissalti3d">swissALTI3D</a> · <a href="https://www.swisstopo.admin.ch/de/landschaftsmodell-swisstlm3d">swissTLM3D</a></dd>
+<dt>Oberfläche</dt><dd>SWISSIMAGE-Luftbilder geben Fels, Ufer und Wald ihre Lage und Farbe. Felsstruktur, Strömung und einzelne Baumkronen ergänzen die Darstellung. Ein Höhenraster bildet je Ort eine Höhe ab. Überhänge und Brückenunterseiten sind damit nur eingeschränkt darstellbar. <a href="https://www.swisstopo.admin.ch/de/orthobilder-swissimage-10-cm">SWISSIMAGE</a> · <a href="https://polyhaven.com/a/cliff_side">Felsdetail</a></dd>
+<dt class="via-classic-source">Die klassische Torroute</dt><dd class="via-classic-source">Die Kurvenführung, Flughöhen und Tore wurden für das Spiel entworfen. Weil der Fluss für einen durchgehenden Wingsuit-Gleitflug zu wenig Gefälle hat, unterstützt das Spiel die Höhe. Im Einsteigermodus bremst es vor engen Biegungen. Bei „Fortgeschritten“ und „Extrem“ greift die Kurvenbremse schwächer ein. Öffne die Arme vor der Kurve zum Bremsen und senke die kurveninnere Hand, um deine Linie zu wählen. Die Höhe über Grund ist der Höhenunterschied zum Boden lotrecht unter der Fluglinie. <a href="https://www.myswitzerland.com/de-de/erlebnisse/viamala-schlucht/">Zur realen Viamala-Schlucht</a></dd>
+<dt class="via-rock-source" hidden>Die Felslinie</dt><dd class="via-rock-source" hidden>Luftstart, Tore und Zielring sind für das Spiel gesetzt. Auf der Felslinie bestimmt die Haltung, wie viel Tempo und Höhe der Anzug in den Kurven verliert. Die Felswände und ihre Abstände stammen aus dem Geländemodell.</dd>
+</dl>
+  </section>
+  <footer>Geodaten © Bundesamt für Landestopografie swisstopo · LV95 · Höhen in Metern über Meer (LN02)</footer>
+</main>
+<script type="module" src="kursinfo.mjs"></script>
+<script type="module" src="viamala-profil.mjs"></script>
+</body>
+</html>

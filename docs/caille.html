@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10252b"><title>Ponts de la Caille · Kursinfo | Gratflug</title>
+  <link rel="stylesheet" href="streckendaten.css"><link rel="icon" href="data:,">
+</head>
+<body>
+<a href="#fluglinie" class="skip">Zur Fluglinie springen</a>
+<main data-course="caille">
+  <nav aria-label="Kursnavigation"><div class="mast"><div class="wordmark"><svg viewBox="0 0 52 36" aria-hidden="true"><path d="M1 33 21 2l11 17 5-7 14 21H34L21 15 9 33z" fill="currentColor"/></svg><span>GRATFLUG</span></div><span class="page-name">Kursinfo</span></div>
+    <a id="back-to-course" class="return" href="./?kurs=caille"><span>Zum Flugbriefing</span></a>
+  </nav>
+  <header>
+    <p class="place"><span data-guide="place">Usses-Schlucht · Haute-Savoie</span><span aria-hidden="true">/</span><span data-guide="kind">Reales Gelände</span></p>
+    <h1>Ponts de la Caille</h1>
+    <p class="intro" data-guide="brief">Zwei Brücken über den Usses, ein Gleitflug durch beide Öffnungen.</p>
+    <dl class="metrics"><div><dt>Kurslänge</dt><dd data-length>…</dd></div><div><dt>Wertungstore</dt><dd data-gates>…</dd></div></dl>
+  </header>
+  <section aria-labelledby="fluglinie">
+    <h2 id="fluglinie">Fluglinie</h2><p data-guide="line"></p>
+    <figure>
+      <h3>Höhenprofil der Doppelpassage</h3>
+      <svg id="caille-profile" viewBox="0 0 620 218" role="img" aria-label="Fluglinie über dem Gelände mit beiden Brückenunterkanten"></svg>
+      <figcaption data-guide="caption"></figcaption>
+      <div class="controls"><label for="caille-position">Position auf der Fluglinie</label>
+        <input id="caille-position" type="range" min="0" max="100" value="0" disabled>
+        <output id="caille-readout" for="caille-position" aria-live="polite">Geländeprofil wird geladen …</output>
+        <div class="bridge-selection" id="caille-jumps" aria-label="Brücken im Profil anzeigen"></div>
+      </div>
+    </figure>
+    <p class="technical" id="caille-bilanz"></p>
+    <p class="technical">Mit der Tastatur tauchst du mit W und fängst mit S ab. Kleine Korrekturen an den ersten Toren erleichtern den Einflug unter den Betonbogen.</p>
+  </section>
+  <section aria-labelledby="flugtipp" class="tip"><h2 id="flugtipp">Flugtipp</h2><p data-guide="tip"></p></section>
+  <section aria-labelledby="herkunft" class="sources"><h2 id="herkunft">Herkunft der Landschaft</h2><p data-guide="origin"></p>
+    <dl><dt>Schlucht und Gelände</dt><dd>Die französische LiDAR-Aufnahme vom 12. Juni 2021 liefert die Bodenhöhe auch unter den Brücken. Im Schluchtkern nutzt Gratflug ein Raster von 2 m. Der sichtbare Boden und die Kollisionsprüfung teilen dieselben Geländedreiecke. Die entzerrten Luftbilder stammen aus Befliegungen von 2024 und 2025. Das Nahbild im Spiel zeigt 0,75 m pro Bildpunkt. <a href="https://www.data.gouv.fr/datasets/mnt-lidar-hd">IGN LiDAR HD · Geländemodell</a> · <a href="https://geoservices.ign.fr/bdortho">IGN BD ORTHO</a></dd>
+    <dt>Die beiden Brücken</dt><dd>Die Pont Charles-Albert ist eine 1839 eröffnete Hängebrücke. Die Pont Caquot trägt die Straße auf einem Betonbogen. Die Lage der Achsen stammt aus der BD TOPO. Decks, Bogen, Pfeiler und Seile sind vereinfachte Spielmodelle. Sie zeigen die historischen Bauwerke vor dem ab 2026 angekündigten Umbau. Die lichte Höhe im Profil bezieht sich auf diese Modelle. <a href="https://www.cruseilles.fr/decouvrir/3476">Gemeinde Cruseilles</a> · <a href="https://geoservices.ign.fr/bdtopo">IGN BD TOPO</a> · <a href="https://hautesavoie.fr/reparation-et-securisation-des-ponts-de-la-caille/">Département de la Haute-Savoie</a></dd></dl>
+  </section>
+  <footer>Geodaten © IGN · Licence Ouverte 2.0 · Lambert-93 · Höhen in Metern über Meer (IGN69)</footer>
+</main>
+<script type="module" src="kursinfo.mjs"></script>
+<script type="module" src="caille-profil.mjs"></script>
+</body></html>

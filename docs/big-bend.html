@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10252b"><title>Big Bend · Kursinfo | Gratflug</title>
+  <link rel="stylesheet" href="streckendaten.css"><link rel="icon" href="data:,">
+</head>
+<body>
+<a href="#fluglinie" class="skip">Zur Fluglinie springen</a>
+<main data-course="big-bend">
+  <nav aria-label="Kursnavigation"><div class="mast"><div class="wordmark"><svg viewBox="0 0 52 36" aria-hidden="true"><path d="M1 33 21 2l11 17 5-7 14 21H34L21 15 9 33z" fill="currentColor"/></svg><span>GRATFLUG</span></div><span class="page-name">Kursinfo</span></div>
+    <a id="back-to-course" class="return" href="./?kurs=big-bend"><span>Zum Flugbriefing</span></a>
+  </nav>
+  <header>
+    <p class="place"><span data-guide="place">Zion Canyon · Utah</span><span aria-hidden="true">/</span><span data-guide="kind">Reales Gelände</span></p>
+    <h1>Big Bend</h1>
+    <p class="intro" data-guide="brief">Fliege an der westlichen Sandsteinwand entlang und lenke links in den offenen Flussbogen.</p>
+    <dl class="metrics"><div><dt>Kurslänge</dt><dd data-length>…</dd></div><div><dt>Wertungstore</dt><dd data-gates>…</dd></div></dl>
+  </header>
+  <section aria-labelledby="fluglinie">
+    <h2 id="fluglinie">Fluglinie</h2><p data-guide="line"></p>
+    <figure>
+      <h3>Höhenprofil der Wandlinie</h3>
+      <canvas id="profile" width="840" height="284" aria-label="Wandlinie vom Luftstart bis zum Zielring am Virgin River"></canvas>
+      <div class="legend"><span><i class="key-ground" aria-hidden="true"></i>Gelände und Wasser</span><span><i class="key-flight" aria-hidden="true"></i>Fluglinie</span><span><i class="key-pin" aria-hidden="true"></i>Deine Position</span></div>
+      <figcaption data-guide="caption"></figcaption>
+      <div class="controls"><label for="profile-distance">Position auf der Fluglinie</label><input id="profile-distance" type="range" min="0" max="100" step="1" value="0" disabled><output id="profile-readout" for="profile-distance" aria-live="polite">Streckendaten werden geladen …</output></div>
+    </figure>
+  </section>
+  <section aria-labelledby="flugtipp" class="tip"><h2 id="flugtipp">Flugtipp</h2><p data-guide="tip"></p></section>
+  <section aria-labelledby="herkunft" class="sources"><h2 id="herkunft">Herkunft der Landschaft</h2><p data-guide="origin"></p>
+    <dl>
+      <dt>Relief und Luftbild</dt><dd>Das Bodenmodell des USGS stammt aus der LiDAR-Kachel x32y413 QL2. Im Spielraster liegen die Abstände je nach Bereich bei 1 bis 4 m. <a href="https://gis.utah.gov/products/sgid/elevation/lidar/#2015-zion-national-park">Park-LiDAR</a> · <a href="https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ut_m_3711241_sw_12_060_20240705">USDA NAIP</a></dd>
+      <dt>Virgin River und Kiesbank</dt><dd>Der Flussverlauf im Spiel folgt der Wasserlinie im Luftbild vom 5. Juli 2024. Der helle Kreis liegt auf der offenen Kiesbank hinter dem Flussknick. <a href="https://www.nps.gov/places/big-bend.htm">Big Bend beim National Park Service</a></dd>
+    </dl>
+  </section>
+  <footer>USGS 3DEP · USDA NAIP<br>NAD83 / UTM 12N · Höhen in NAVD88</footer>
+</main>
+<script type="module" src="kursinfo.mjs"></script>
+<script type="module" src="streckendaten.mjs"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+.via-routes{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;margin-top:1rem}
+.via-routes>span{margin-right:.4rem;color:var(--sub);font-size:.9rem}
+.via-routes a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.3rem .75rem;color:var(--text);border:1px solid var(--line);border-radius:.38rem;text-decoration:none}
+.via-routes a[aria-current=page]{color:#142c29;background:var(--mint);border-color:var(--mint);font-weight:700}
+#via-aerial{margin-bottom:1.35rem}
+#via-map{display:block;width:100%;height:auto;border-radius:.25rem;background:var(--plot)}
+#via-map text{fill:#fff8e7;font:650 19px system-ui,sans-serif;paint-order:stroke;stroke:#162f2e;stroke-width:3;stroke-linejoin:round}
+#via-map,#via-height{cursor:crosshair}
+#via-aerial .image-credit{margin-top:.2rem}
+#via-height .wall-band{fill:#7d9f86;opacity:.3}
+#via-height .height-label{font-size:13px}
+main[data-viamala-route=felslinie] .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:50rem}
+main[data-viamala-route=felslinie] .metrics>div{min-width:0;padding-right:.3rem}
+@media(max-width:630px){
+  #via-map text{font-size:24px}
+  main[data-viamala-route=felslinie] .metrics>div+div{padding-left:.55rem}
+  main[data-viamala-route=felslinie] .metrics dt{font-size:.78rem;line-height:1.25}
+}
+@media(forced-colors:active){#via-map{forced-color-adjust:none}.via-routes a[aria-current=page]{outline:2px solid Highlight}}
+
+.legend .key-walls{height:.64rem;background:#587565;border:1px solid #97b49a}
+
+main[data-viamala-route=felslinie] .gorge-figure .key-line{border-color:#acf0d4}

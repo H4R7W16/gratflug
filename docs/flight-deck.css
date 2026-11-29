@@ -1,0 +1,348 @@
+/* Shared visual language for the briefing, destination atlas and flight menus. */
+:root {
+  --deck-ink: #11171a;
+  --deck-panel: #1b2327;
+  --deck-line: #455055;
+  --deck-paper: #f6f7ef;
+  --deck-light: #c1cbca;
+  --deck-signal: #d8f451;
+  --deck-display: "Barlow Condensed", "Arial Narrow", "Segoe UI", sans-serif;
+  --deck-gutter: clamp(1.1rem, 5vw, 5.25rem);
+}
+#game[data-phase="ready"], #game dialog, #overlay {
+  --mint: var(--deck-signal);
+  --snow: var(--deck-paper);
+  --dialog-bg: var(--deck-panel);
+}
+#game :is(header, #entry, dialog, #overlay) :is(button, a, select, input):focus-visible {
+  outline: 3px solid var(--deck-signal);
+  outline-offset: 3px;
+}
+#game[data-phase="ready"] .shade {
+  background:
+    linear-gradient(90deg, #0c1215fa 0%, #10171af5 18%, #10171aee 29%, #10171ab0 43%, #10171a1f 65%, transparent 80%),
+    linear-gradient(180deg, #0c1419a8, transparent 24%, transparent 73%, #0d13196e);
+}
+#game[data-phase="ready"] > header {
+  inset: 0 var(--deck-gutter) auto;
+  padding: max(1rem, env(safe-area-inset-top)) 0 .85rem;
+  border-bottom: 1px solid #e5eee62e;
+}
+#game > header .brand {
+  gap: .64rem;
+  font-family: var(--deck-display);
+  font-size: clamp(1.14rem, 1.65vw, 1.55rem);
+  font-weight: 850;
+  font-style: italic;
+  letter-spacing: .055em;
+}
+#game > header .brand svg { color: var(--deck-signal); }
+#game > header nav { gap: .42rem; }
+#game > header nav button {
+  margin: 0;
+  color: var(--deck-paper);
+  border-color: #afbfbd62;
+  border-radius: .35rem;
+  background-color: #182125ed;
+  font-weight: 600;
+  text-decoration: none;
+}
+#game > header nav button:hover { border-color: var(--deck-paper); background: #283237; }
+#game > header nav #help { padding-inline: .8rem; }
+#game > header nav #help svg { width: 17px; height: 17px; }
+#game[data-phase="ready"] .foot .route-name,
+#game[data-phase="ready"] .foot .progress,
+#game[data-phase="ready"] .foot #distance { display: none; }
+#game[data-phase="ready"] .foot { justify-content: flex-end; }
+#game[data-phase="ready"] #geo-credit {
+  padding: .16rem .4rem; background: #162025c7; border-radius: .2rem; color: #edf2ed;
+}
+#game #entry {
+  inset: clamp(5.5rem, 12vh, 9rem) auto max(2rem, 6vh) var(--deck-gutter);
+  width: min(37rem, 48vw);
+  padding: .36rem .5rem .4rem .2rem;
+  scrollbar-width: thin;
+  scrollbar-color: #a0ada050 transparent;
+  overflow-x: clip;
+}
+.brief-panel { width: 100%; }
+#open-atlas, #open-atlas-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: .48rem;
+  width: max-content;
+  min-height: 42px;
+  padding: .44rem .81rem;
+  border: 1px solid #aab7ad88;
+  border-radius: .3rem;
+  color: var(--deck-paper);
+  background: #20292cce;
+  font-size: .875rem;
+  font-weight: 650;
+}
+#open-atlas:hover { border-color: var(--deck-signal); background: #293236; }
+#open-atlas svg { width: 17px; height: 17px; color: var(--deck-signal); }
+#entry .deck-eyebrow {
+  margin: clamp(.75rem, 2.55vh, 1.7rem) 0 .38rem;
+  gap: .62rem; color: var(--deck-signal);
+  font-size: .78rem; font-weight: 740; letter-spacing: .105em;
+}
+#entry .deck-eyebrow { display: flex; align-items: center; text-transform: uppercase; }
+#entry .deck-eyebrow::before { content: ""; width: 1.25rem; height: 2px; background: currentColor; }
+#entry .brief-metrics { display: flex; flex-wrap: wrap; align-items: stretch; }
+#entry .brief-metric { display: grid; align-content: start; }
+#entry .brief-metric + .brief-metric { border-left: 1px solid #7e918d85; }
+#entry .brief-metric small { font-size: .79rem; }
+#entry .brief-metric strong { line-height: 1.22; font-variant-numeric: tabular-nums; }
+#open-flight-plan .plan-title { font-weight: 670; }
+#open-flight-plan svg { width: 18px; height: 18px; color: var(--deck-signal); }
+#open-flight-plan #plan-summary-value { flex: 1; text-align: right; }
+#exit-panel #exit-copy { margin: 1rem var(--deck-inset); }
+#game #exit-panel footer { justify-content: flex-start; flex-wrap: wrap; gap: .5rem; }
+#game #entry h1 {
+  max-width: 100%;
+  margin: 0;
+  color: var(--deck-paper);
+  font: 800 clamp(3.4rem, 6.8vw, 7.5rem)/.96 var(--deck-display);
+  font-style: italic;
+  letter-spacing: -.063em;
+  text-wrap: balance;
+}
+#game[data-course="caille"] #entry h1,
+#game[data-course="feuerschlund"] #entry h1 {
+  font-size: clamp(2.9rem, 5.15vw, 6.2rem);
+}
+#course-name { color: var(--deck-paper); }
+#entry #brief {
+  max-width: 43ch;
+  margin: .72rem 0 0;
+  color: #e4e9e5;
+  font-size: clamp(.95rem, 1.2vw, 1.1rem);
+  line-height: 1.52;
+}
+#entry .brief-metrics { margin: .9rem 0 0; color: var(--deck-paper); }
+#entry .brief-metrics > .brief-metric { padding: 0 1.05rem; gap: .12rem; }
+#entry .brief-metrics > .brief-metric:first-child { padding-left: 0; }
+#entry .brief-metrics small { color: #b7c2c0; }
+#entry .brief-metrics strong { font-size: 1.15rem; }
+#open-flight-plan {
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+  width: min(100%, 28rem); min-height: 55px; margin: 1.05rem 0 0;
+  padding: .73rem .9rem; border: 1px solid #82918b91;
+  border-radius: .35rem; background: #232c2ff2; color: var(--deck-paper);
+  text-align: left;
+}
+#open-flight-plan:hover { background: #303b3d; border-color: #c3cfc4; }
+#open-flight-plan .plan-title, .plan-summary .plan-title { color: var(--deck-paper); font-weight: 650; }
+#plan-summary-value { color: var(--deck-light); font-size: .875rem; }
+#entry .actions { gap: .55rem; margin-top: .75rem; align-items: stretch; }
+#entry .actions .primary, #entry .actions .glass { min-height: 48px; }
+#game :is(#entry, dialog, #overlay) .primary {
+  color: #182012; background: var(--deck-signal); border-color: var(--deck-signal);
+  border-radius: .31rem; font-weight: 760;
+  box-shadow: inset 0 1px 0 #f9ffad65;
+}
+#game :is(#entry, dialog, #overlay) .primary:hover:not(:disabled) { filter: none; background: #e9ff80; border-color: #e9ff80; }
+#game :is(#entry, dialog, #overlay) .glass {
+  border-radius: .31rem; color: var(--deck-paper); background: #1f282ce6; border-color: #83908b;
+}
+#game :is(#entry, dialog, #overlay) .glass:hover { background: #354045; }
+#entry .entry-secondary { margin: .12rem 0 0; gap: .35rem 1.2rem; }
+#entry .entry-secondary .text-action {
+  text-decoration-color: #a6b4b072; font-size: .9rem; color: #d7dfda;
+}
+#entry .entry-secondary .text-action:hover { color: var(--deck-paper); text-decoration-color: currentColor; }
+#entry .comfort {
+  max-width: 47ch; margin-top: .32rem;
+  color: #c8d2cb; font-size: .84rem; line-height: 1.42;
+}
+#entry .comfort svg { width: 16px; height: 16px; color: #e0c98e; }
+#game dialog, #overlay .overlay-card {
+  --deck-inset: clamp(1rem, 2.15vw, 1.75rem);
+  color: var(--deck-paper);
+  background: var(--deck-panel);
+  border: 1px solid #74837d94;
+  border-top: 3px solid var(--deck-signal);
+  border-radius: .5rem;
+  box-shadow: 0 24px 100px #07101291;
+}
+#game dialog::backdrop { background: #10191dd4; }
+#game #guide[data-page="camera"]::backdrop { background: #121b1e2a; }
+#game dialog .dialog-head {
+  padding: .95rem var(--deck-inset);
+  border-bottom: 1px solid #71807660;
+}
+#game dialog .dialog-head h2, #overlay #result-title {
+  font-family: var(--deck-display); font-weight: 780; line-height: 1.02; letter-spacing: -.046em;
+}
+#game dialog .dialog-head h2 { margin: 0; font-size: clamp(1.65rem, 3vw, 2.4rem); }
+#game dialog .close {
+  flex: none; padding: 0; width: 42px; height: 42px;
+  border-radius: 50%; color: var(--deck-paper); border-color: #73817d; background: #263035;
+}
+#game dialog .close:hover { background: #3c474a; }
+#game :is(#course-atlas, #flight-plan)[open] {
+  display: flex; flex-direction: column; overscroll-behavior: contain; overflow: hidden;
+  max-height: min(51rem, calc(100dvh - 2rem)); max-width: none;
+}
+#course-atlas { width: min(62rem, calc(100vw - 2rem)); }
+#course-atlas .atlas-head, #course-atlas .dialog-head, #flight-plan .dialog-head { flex-shrink: 0; }
+#course-atlas #course-select {
+  flex: 1 1 auto;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .78rem;
+  margin: 0; padding: var(--deck-inset); border: 0; border-radius: 0;
+  background: #151d20; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
+}
+#course-select .atlas-card { position: relative; min-width: 0; display: block; isolation: isolate; }
+#course-select .atlas-card input {
+  z-index: 2; display: block; width: 100%; height: 100%; margin: 0; cursor: pointer;
+}
+#course-select .atlas-card .atlas-tile {
+  position: relative; display: flex; align-items: flex-end;
+  width: 100%; aspect-ratio: 1.8; min-height: 6.4rem; padding: 0; overflow: hidden;
+  border: 2px solid #64716d; border-radius: .33rem; background: #2c383c;
+  text-align: left; isolation: isolate;
+}
+#course-select .atlas-tile img {
+  position: absolute; inset: 0; z-index: -2;
+  width: 100%; height: 100%; object-fit: cover; object-position: center;
+}
+#course-select .atlas-tile::after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(0deg, #071013f5, #091317b8 19%, #0b111575 41%, transparent 70%);
+}
+#course-select .atlas-card .atlas-caption {
+  display: grid; gap: .08rem; padding: .82rem .9rem; min-height: 0; color: #f8faf2;
+  font-weight: 600; text-align: left;
+}
+#course-select .atlas-caption strong { font: 740 clamp(1.05rem, 2.4vw, 1.6rem)/1.04 var(--deck-display); letter-spacing: -.038em; }
+#course-select .atlas-caption small { color: #e5ebe1; font-size: .75rem; line-height: 1.2; letter-spacing: .025em; }
+#course-select .atlas-card:hover .atlas-tile { border-color: #e3ebdf; }
+#course-select .atlas-card input:checked + .atlas-tile { border-color: var(--deck-signal); background-color: #242e2a; box-shadow: inset 0 0 0 1px var(--deck-signal); }
+#course-select .atlas-card input:checked + .atlas-tile::before {
+  content: "✓"; position: absolute; z-index: 1; top: .45rem; right: .45rem;
+  display: grid; place-items: center; width: 1.45rem; height: 1.45rem;
+  border-radius: 50%; color: #182014; background: var(--deck-signal); font-weight: 850; line-height: 1;
+}
+#course-select .atlas-card input:focus-visible + .atlas-tile { outline: 3px solid var(--deck-paper); outline-offset: 2px; }
+#game :is(#course-atlas, #flight-plan) footer {
+  flex-shrink: 0; display: flex; align-items: center; justify-content: space-between;
+  gap: .65rem; margin: 0; padding: .83rem var(--deck-inset);
+  background: #1e272b; border-top: 1px solid var(--deck-line);
+}
+#atlas-selection { min-width: 0; line-height: 1.23; font-size: .95rem; font-weight: 650; }
+#game #flight-plan footer { justify-content: flex-end; }
+#flight-plan { width: min(32rem, calc(100vw - 2rem)); }
+#flight-plan .plan-body { min-height: 0; overflow-y: auto; padding: 1rem var(--deck-inset); }
+#flight-plan #flight-picker {
+  display: grid; grid-template-columns: 1fr; gap: .55rem;
+  margin: 0 0 1rem; padding: 0;
+}
+#flight-plan :is(#flight-picker, .plan-mode) > legend { margin-bottom: .52rem; font-weight: 690; }
+#flight-plan .activity-choice { display: grid; grid-template-columns: 1fr 1fr; width: 100%; gap: .25rem; padding: 3px; background: #11191c; border-color: var(--deck-line); }
+#flight-plan .activity-choice span { min-height: 40px; display: grid; place-items: center; color: var(--deck-light); }
+#flight-plan .activity-choice input:checked + span { background: var(--deck-signal); color: #162012; }
+#flight-plan .flight-option { justify-content: space-between; padding: .4rem 0; gap: .8rem; }
+#flight-plan .flight-option small { font-size: .95rem; color: var(--deck-light); }
+#flight-plan select { min-height: 44px; width: min(72%, 17rem); max-width: none; padding: .48rem 1.5rem .48rem .6rem; color: var(--deck-paper); border: 1px solid #83928c; border-radius: .32rem; background-color: #273034; font-size: .94rem; }
+#flight-plan #assist-field { justify-content: flex-start; gap: .65rem; min-height: 44px; padding: .25rem 0; background: transparent; font-size: .94rem; }
+#flight-plan #assist-toggle { width: 1.06rem; height: 1.06rem; accent-color: var(--deck-signal); }
+#flight-plan .plan-mode label { position: relative; display: block; margin: 0 0 .35rem; }
+#flight-plan .plan-mode label input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+#flight-plan .plan-mode label > span {
+  display: grid; grid-template-columns: minmax(8.1rem,.7fr) 1fr; gap: .7rem; align-items: center;
+  min-height: 49px; padding: .57rem .72rem; background: #222c30; border: 1px solid var(--deck-line); border-radius: .3rem;
+}
+#flight-plan .plan-mode label strong { color: var(--deck-paper); font-size: .95rem; }
+#flight-plan .plan-mode label small { color: var(--deck-light); font-size: .85rem; line-height: 1.27; }
+#flight-plan .plan-mode label input:checked + span { border-color: var(--deck-signal); background: #2d3528; box-shadow: inset 3px 0 var(--deck-signal); }
+#flight-plan .plan-mode label input:checked + span strong { color: var(--deck-signal); }
+#flight-plan .plan-mode label input:focus-visible + span { outline: 3px solid var(--deck-paper); outline-offset: 2px; }
+#flight-plan #mode-hint { margin: .65rem 0 0; color: var(--deck-light); font-size: .875rem; }
+#game #guide .page-tabs { gap: .9rem; background: #192124; padding-inline: var(--deck-inset); }
+#game #guide .page-tabs button { color: var(--deck-light); }
+#game #guide .page-tabs button[aria-selected="true"] { color: var(--deck-paper); border-bottom-color: var(--deck-signal); }
+#game #guide :is(.choice-row label > span, .feedback-options input:not(:checked)) { background: #252e32; border-color: #63716b; }
+#game #guide .choice-row input:checked + span { color: #152014; background: var(--deck-signal); border-color: var(--deck-signal); }
+#game #guide footer { border-top: 1px solid var(--deck-line); }
+#game #discovery-course { margin: 1rem 0 .7rem; color: var(--deck-light); }
+#game #discovery-map { border-color: #6a7972; border-radius: .25rem; }
+#overlay { background: #0c1519ad; }
+#overlay .overlay-card { width: min(100%, 36rem); }
+#overlay .overline { color: var(--deck-signal); }
+#game #new-discovery { color: var(--deck-signal); }
+#overlay .result-links { border-top: 1px solid var(--deck-line); margin-top: 1.1rem; padding-top: .45rem; }
+
+@media (max-height: 760px) and (min-width: 701px) {
+  #game #entry { inset-block: 4.75rem 1.45rem; }
+  #entry .deck-eyebrow { margin-top: .6rem; }
+  #entry .brief-metrics { margin-top: .5rem; }
+  #open-flight-plan { margin-top: .77rem; }
+}
+@media (max-width: 850px) {
+  #course-atlas #course-select { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  #course-select .atlas-card .atlas-tile { aspect-ratio: 2.12; }
+}
+@media (max-width: 700px) {
+  #game[data-phase="ready"] .shade {
+    background:
+      linear-gradient(0deg, #101719 4%, #10171af5 29%, #10171ad6 51%, #11191a75 70%, #11191a23 84%),
+      linear-gradient(180deg, #10171ad1, #10171a1f 19%, transparent 38%);
+  }
+  #game[data-phase="ready"] > header { inset-inline: 1rem; padding-block: max(.5rem,env(safe-area-inset-top)) .48rem; }
+  #game > header nav { gap: .25rem; }
+  #game > header nav button { font-size: .84rem; padding: .35rem .48rem; gap: .3rem; }
+  #game > header nav #help { padding-inline: .45rem; }
+  #game > header .brand { gap: .3rem; font-size: 1.04rem; }
+  #game > header .brand svg { width: 1.55rem; }
+  #game #entry { inset: 4.1rem var(--deck-gutter) max(.75rem,env(safe-area-inset-bottom)); width: auto; justify-content: safe flex-end; padding-right: .2rem; }
+  #entry .deck-eyebrow { margin: .66rem 0 .3rem; font-size: .73rem; }
+  #game #entry h1 { font-size: clamp(3.3rem, 13.8vw, 5.4rem); }
+  #game:is([data-course="feuerschlund"],[data-course="caille"]) #entry h1 { font-size: clamp(2.7rem, 10.7vw, 4.5rem); }
+  #entry #brief { margin-top: .43rem; font-size: .95rem; line-height: 1.35; }
+  #entry .brief-metrics { margin-top: .55rem; }
+  #entry .brief-metrics strong { font-size: 1rem; }
+  #open-flight-plan { min-height: 44px; margin-top: .6rem; padding-block: .4rem; }
+  #entry .actions { margin-top: .55rem; gap: .4rem; }
+  #entry .actions .primary, #entry .actions .glass { min-height: 46px; font-size: .94rem; padding: .6rem .82rem; }
+  #entry .comfort { margin: 0; font-size: .79rem; }
+  #entry .entry-secondary { margin: 0; }
+  #game[data-phase="ready"] .foot { inset: 4.25rem var(--deck-gutter) auto auto; pointer-events: none; }
+  #game[data-phase="ready"] #geo-credit { pointer-events: auto; }
+}
+@media (max-width: 480px) {
+  #course-atlas { width: calc(100% - 1rem); }
+  #course-atlas #course-select { padding: .69rem; gap: .48rem; }
+  #course-select .atlas-card .atlas-tile { aspect-ratio: 1.46; min-height: 6.3rem; }
+  #course-select .atlas-card .atlas-caption { padding: .45rem .5rem; gap: .13rem; }
+  #course-select .atlas-caption small { font-size: .73rem; }
+  #course-select .atlas-caption strong { font-size: 1.06rem; }
+  #game dialog .dialog-head { padding-block: .64rem; }
+  #flight-plan .plan-mode label > span { grid-template-columns: minmax(7rem,.81fr) 1fr; gap: .4rem; }
+  #game > header nav #help svg { display: none; }
+}
+@media (max-width: 410px) {
+  #game[data-phase="ready"] > header { inset-inline: .75rem; gap: .4rem; }
+  #game > header .brand { gap: .28rem; font-size: .94rem; letter-spacing: .025em; }
+  #game > header .brand svg { width: 1.3rem; }
+  #game[data-phase="ready"] > header nav :is(#help,#settings) { min-height: 44px; padding-inline: .48rem; }
+  #game[data-phase="ready"] > header nav #settings svg { display: none; }
+}
+@media (max-width: 340px) {
+  #game > header .brand { gap: .2rem; font-size: .83rem; }
+  #game > header .brand svg { width: 1.12rem; }
+}
+@media (max-height: 520px) and (min-width: 600px) {
+  #game #entry { inset-block: 3.48rem .52rem; width: min(78vw, 39rem); justify-content: safe flex-start; }
+  #game[data-phase="ready"] > header { padding-block: .23rem; }
+  #entry .deck-eyebrow { margin: .26rem 0; }
+  #game #entry h1, #game:is([data-course="feuerschlund"],[data-course="caille"]) #entry h1 { font-size: 2.8rem; }
+  #entry #brief { margin-top: .2rem; }
+  #course-atlas #course-select { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@media (forced-colors: active) {
+  #course-select .atlas-tile::after { background: Canvas; opacity: .85; }
+  #course-select .atlas-card input:checked + .atlas-tile,
+  #flight-plan .plan-mode input:checked + span { border: 2px solid Highlight; }
+}

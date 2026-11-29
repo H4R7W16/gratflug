@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10252b"><title>Ruinaulta · Kursinfo | Gratflug</title>
+  <link rel="stylesheet" href="streckendaten.css"><link rel="icon" href="data:,">
+</head>
+<body>
+<a href="#fluglinie" class="skip">Zur Fluglinie springen</a>
+<main data-course="ruinaulta">
+  <nav aria-label="Kursnavigation"><div class="mast"><div class="wordmark"><svg viewBox="0 0 52 36" aria-hidden="true"><path d="M1 33 21 2l11 17 5-7 14 21H34L21 15 9 33z" fill="currentColor"/></svg><span>GRATFLUG</span></div><span class="page-name">Kursinfo</span></div>
+    <a id="back-to-course" class="return" href="./?kurs=ruinaulta"><span>Zum Flugbriefing</span></a>
+  </nav>
+  <header>
+    <p class="place"><span data-guide="place">Rheinbogen bei Conn · Graubünden</span><span aria-hidden="true" class="place-sep">/</span><span data-guide="kind">Reales Gelände</span></p>
+    <h1>Ruinaulta</h1>
+    <p class="intro" data-guide="brief">Der Vorderrhein schneidet sich hier durch den Schutt des Flimser Bergsturzes. Über den hellen Kiesbänken lässt sich die Kurve innen nehmen. Weiter außen hältst du die Felswand länger neben dir.</p>
+    <dl class="metrics" aria-label="Spielflug"><div><dt>Kurslänge</dt><dd data-length>…</dd></div><div><dt>Wertungstore</dt><dd data-gates>…</dd></div></dl>
+  </header>
+  <section aria-labelledby="fluglinie">
+    <h2 id="fluglinie">Fluglinie</h2><p data-guide="line"></p>
+    <figure><h3>Vorderrhein bei Conn</h3>
+      <svg id="route-map" viewBox="0 0 760 420" role="img" aria-label="Genordetes Luftbild mit Start, Ziel, Bahnbrücke, Wertungstoren und den zwei Fluglinien"></svg>
+      <div class="legend"><span><i class="key-rhine" aria-hidden="true"></i>Fluglinie</span><span data-classic-line><i class="key-inner" aria-hidden="true"></i>Innen über Kies</span><span data-classic-line><i class="key-outer" aria-hidden="true"></i>Außen am Fels</span><span><i class="key-gate" aria-hidden="true"></i>Tor</span><span><i class="key-pin" aria-hidden="true"></i>Deine Position</span></div>
+      <figcaption data-guide="caption"></figcaption><p class="image-credit">Luftbild © swisstopo · RhB = Bahnbrücke</p>
+      <div id="high-elevation" hidden>
+        <h3>Höhenprofil</h3>
+        <svg id="high-profile" viewBox="0 0 760 176" width="100%" role="img" aria-label="Höhe der Torlinie und des Geländes von Start bis Ziel"></svg>
+        <div class="legend"><span><i class="key-rhine" aria-hidden="true"></i>Torlinie</span><span><i class="key-ground" aria-hidden="true"></i>Gelände</span><span><i class="key-pin" aria-hidden="true"></i>Deine Position</span></div>
+      </div>
+      <div class="controls"><label for="station">Position auf der Fluglinie</label><input id="station" type="range" min="0" max="100" step="1" value="0" disabled><output id="station-readout" for="station" aria-live="polite">Streckendaten werden geladen …</output></div>
+    </figure><p class="technical">Geringster vorgesehener Abstand zum Boden auf der Fluglinie <strong id="min-agl">…</strong>.</p>
+  </section>
+  <section aria-labelledby="flugtipp" class="tip">
+    <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 6-10 3 12 4-9h5m-3-3 3 3-3 3"/></svg><h2 id="flugtipp">Flugtipp</h2></div><p data-guide="tip"></p>
+  </section>
+  <section aria-labelledby="herkunft" class="sources"><h2 id="herkunft">Herkunft der Landschaft</h2><p data-guide="origin"></p>
+<dl>
+    <dt>Woher das Gelände stammt</dt>
+    <dd>Die Geländeform stammt aus swissALTI3D von 2023. Im Flugkorridor hat das Höhenraster 2 m Abstand zwischen den Stützpunkten, im Umfeld 16 m. Die Luftbilder aus SWISSIMAGE 2025 haben im Nahbereich 0,625 m pro Bildpunkt. Sie zeigen die Lage von Kiesbänken, Fels und Ufervegetation zum Aufnahmezeitpunkt. Die Flussrichtung folgt der kartierten Gewässerachse aus swissTLM3D. Strömung, einzelne Baumkronen und Kiesdetail sind grafische Ergänzungen. Auf der Karte siehst du den gleichen Landschaftsausschnitt wie im Spiel. <a href="https://www.swisstopo.admin.ch/de/hoehenmodell-swissalti3d">swissALTI3D</a> · <a href="https://www.swisstopo.admin.ch/de/orthobilder-swissimage-10-cm">SWISSIMAGE</a></dd>
+    <dt>Die Isla-Bella-Brücke</dt>
+    <dd>Die beiden Fachwerkträger der RhB-Brücke überspannen 61,4 m. Die Fahrbahnhöhe von rund 626 m ü. M. und der obere Stahlverband bei rund 632 m ü. M. wurden mit schweizerischen Oberflächen- und Laserscandaten abgeglichen. Die klassische Spiellinie steigt vor der Querung an und führt über das Fachwerk. <a href="https://www.tekwall.ch/pdf/BMB-2-2018_Stahlbruecken-Auszug.pdf">Baudokumentation mit Ansicht der Brücke</a></dd>
+    <dt>Die klassische Torroute</dt>
+    <dd>Die Tore und Flughöhen sind für Gratflug gesetzt. Bei zwei nebeneinander markierten Öffnungen zählt jede für denselben Punkt. Die geführte Torlinie verliert auf 1.733 m entlang des Rheinbogens netto rund 64 m Höhe. Das entspricht etwa 27:1. Die Höhenhilfe macht diese lange Passage im Spiel möglich. Bei der Hochlinie gleitest du aus einem höheren Luftstart ohne diese Hilfe bis in die Schlucht. Der angezeigte Bodenabstand wird senkrecht zum Gelände gemessen. Nahe an einer steilen Wand kann der seitliche Abstand deutlich kleiner sein.</dd>
+    <dt>Was du in der Nähe siehst</dt>
+    <dd>Felswände, Kiesbänke und Wald prägen den Blick vom Aussichtspunkt Il Spir bei Conn. Ein Höhenraster liefert pro Lagepunkt nur eine Höhe. Überhänge, einzelne Bäume und Bauwerke lassen sich daraus nur eingeschränkt rekonstruieren. <a href="https://www.rheinschlucht.ch/erleben/aussichtsplattform/">Verein Rheinschlucht</a></dd>
+  </dl>
+  </section>
+  <footer>Geodaten © Bundesamt für Landestopografie swisstopo · Schweizer Landeskoordinaten LV95 · Höhen in Metern über Meer (LN02)</footer>
+</main>
+<script type="module" src="kursinfo.mjs"></script>
+<script type="module" src="ruinaulta-profil.mjs"></script>
+</body>
+</html>

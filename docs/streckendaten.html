@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10252b"><title>Mürrenfluh · Kursinfo | Gratflug</title>
+  <link rel="stylesheet" href="streckendaten.css"><link rel="icon" href="data:,">
+</head>
+<body>
+<a href="#fluglinie" class="skip">Zur Fluglinie springen</a>
+<main data-course="muerrenfluh">
+  <nav aria-label="Kursnavigation"><div class="mast"><div class="wordmark"><svg viewBox="0 0 52 36" aria-hidden="true"><path d="M1 33 21 2l11 17 5-7 14 21H34L21 15 9 33z" fill="currentColor"/></svg><span>GRATFLUG</span></div><span class="page-name">Kursinfo</span></div>
+    <a id="back-to-course" class="return" href="./?kurs=muerrenfluh"><span>Zum Flugbriefing</span></a>
+  </nav>
+  <header>
+    <p class="place"><span data-guide="place">Berner Oberland · Schweiz</span><span aria-hidden="true" class="place-sep">/</span><span data-guide="kind">Reales Gelände</span></p>
+    <h1>Mürrenfluh</h1>
+    <p class="intro" data-guide="brief">Von Mürren blickst du über die steile Talflanke nach Stechelberg. Der Kurs folgt im Grundriss der direkten Schilthornbahn. Die Fluglinie über dem Gelände und die Tore sind für das Spiel gesetzt.</p>
+    <dl class="metrics" aria-label="Spielflug"><div><dt>Kurslänge</dt><dd data-length>…</dd></div><div><dt>Wertungstore</dt><dd data-gates>…</dd></div></dl>
+  </header>
+  <section aria-labelledby="fluglinie">
+    <h2 id="fluglinie">Fluglinie</h2><p data-guide="line"></p>
+    <figure><h3>Von Mürren nach Stechelberg</h3>
+      <canvas id="profile" width="840" height="284" aria-label="Höhenprofil mit Start in Mürren und Ziel über Stechelberg"></canvas>
+      <div class="legend"><span><i class="key-ground" aria-hidden="true"></i>Gelände</span><span><i class="key-flight" aria-hidden="true"></i>Fluglinie</span><span><i class="key-pin" aria-hidden="true"></i>Deine Position</span></div>
+      <figcaption data-guide="caption"></figcaption><div class="controls"><label for="profile-distance">Position auf der Fluglinie</label><input id="profile-distance" type="range" min="0" max="100" step="1" value="0" disabled><output id="profile-readout" for="profile-distance" aria-live="polite">Streckendaten werden geladen …</output></div>
+    </figure>
+  </section>
+  <section aria-labelledby="flugtipp" class="tip">
+    <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 6-10 3 12 4-9h5m-3-3 3 3-3 3"/></svg><h2 id="flugtipp">Flugtipp</h2></div><p data-guide="tip"></p>
+  </section>
+  <section aria-labelledby="herkunft" class="sources"><h2 id="herkunft">Herkunft der Landschaft</h2><p data-guide="origin"></p>
+<dl>
+<dt>Seilbahn Mürren–Stechelberg</dt><dd>Die Stationen liegen 775 Höhenmeter auseinander. Vier Lagepunkte der konzessionierten Direktbahn bestimmen die Richtung. Aus ihnen ergibt sich eine horizontale Länge von rund 844 m. Die rund 1.194 m des Betreibers bezeichnen die geneigte Fahrbahn. <a href="https://www.bav.admin.ch/de/seilbahnen-mit-bundeskonzession-id-99">Bundesamt für Verkehr BAV · Anlage 71.149</a> · <a href="https://newsroom.de.schilthorn.ch/pressreleases/die-steilste-seilbahn-der-welt-ist-eroeffnet-3360566">Schilthornbahn AG</a></dd>
+<dt>Gelände</dt><dd>Das Schweizer Höhenmodell beschreibt den Boden ohne Bäume und Gebäude. Die Quelldaten haben hier 2 m Rasterweite. Für die Quest beträgt die Rasterweite im Flugkorridor 4 m und in der Umgebung 16 m. Sichtbare Talflanke und Bodenkollision verwenden dieselben Dreiecke. <a href="https://www.swisstopo.admin.ch/de/hoehenmodell-swissalti3d">swissALTI3D · © swisstopo</a></dd>
+<dt>Fernberge</dt><dd>Über die Talflanke hinweg reicht die vermessene Bergkulisse über einen Ausschnitt von 40 × 40 km. In der Ferne genügt ein gröberes Raster von 200 m. <a href="https://www.swisstopo.admin.ch/de/hoehenmodell-dhm25-200m">DHM25/200 · © swisstopo</a></dd>
+<dt>Luftbild</dt><dd>Entzerrte Luftaufnahmen geben Wegen, Wiesen und Siedlungen ihre Lage und Farbe. Entlang der Strecke entspricht ein Bildpunkt ungefähr einem Meter am Boden. <a href="https://www.swisstopo.admin.ch/de/orthobilder-swissimage-10-cm">SWISSIMAGE · © swisstopo</a></dd>
+<dt>Fels und Wald</dt><dd>An steilen Wänden ergänzt eine seitlich aufgetragene Felsstruktur die Luftaufnahme. Die Karte bestimmt die Waldflächen. Position, Höhe und Art der einzelnen Baumkronen dienen der Darstellung. Kollisionen berechnet das Spiel am Gelände. <a href="https://api3.geo.admin.ch/rest/services/api/MapServer/ch.swisstopo.swisstlm3d-wald/legend">swissTLM3D Wald · © swisstopo</a> · <a href="https://polyhaven.com/a/cliff_side">Felsdetail aus „Cliff Side“ · Poly Haven (CC0)</a></dd>
+</dl>
+  </section>
+  <footer>Quelle: Bundesamt für Landestopografie swisstopo · Trasse: Bundesamt für Verkehr BAV<br>Landeskoordinaten LV95 · Höhen in Metern über Meer (LN02)<br>Fernbild der großen Seen: Includes material © (2016-2018) Planet. All rights reserved.</footer>
+</main>
+<script type="module" src="kursinfo.mjs"></script>
+<script type="module" src="streckendaten.mjs"></script>
+</body>
+</html>

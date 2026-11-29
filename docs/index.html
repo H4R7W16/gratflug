@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#10252b">
+  <meta name="description" content="Fliege im Wingsuit über die Alpen, durch Schluchten und unter den Ponts de la Caille in Frankreich. Ein Spiel für die Meta Quest 3, Tastatur und Touch.">
+  <title>Gratflug · Silbergrat</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="flight-deck.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect rx='8' width='48' height='48' fill='%23b3e5c7'/%3E%3Cpath fill='%23203437' d='M5 33 22 8l8 13 4-5 10 17H30l-8-12-8 12z'/%3E%3C/svg%3E">
+</head>
+<body>
+<main id="game" data-phase="ready">
+  <canvas id="view" tabindex="0" aria-label="Dreidimensionale Wingsuit-Flugstrecke"></canvas>
+  <div class="shade" aria-hidden="true"></div>
+  <header>
+    <div class="brand"><svg aria-hidden="true" viewBox="0 0 52 36"><path d="M1 33 21 2l11 17 5-7 14 21H34L21 15 9 33z" fill="currentColor"/></svg>GRATFLUG</div>
+    <nav aria-label="Flugbedienung">
+      <button id="help" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-3-2-6-2.4-9-1.4v13c3-1 6-.6 9 1.4 3-2 6-2.4 9-1.4v-13C18 3.6 15 4 12 6Zm0 0v13"/></svg>Anleitung</button>
+      <button id="perspective" hidden type="button" aria-label="Ansicht wechseln" aria-pressed="false" title="Ansicht wechseln (V)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg><span id="view-label">Ego</span></button>
+      <button id="sound" hidden type="button" aria-pressed="false">Ton aus</button>
+      <button id="settings" type="button" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h7m4 0h7M3 17h12m4 0h2"/><circle cx="12" cy="7" r="2"/><circle cx="17" cy="17" r="2"/></svg>Einstellungen</button>
+      <button id="pause" type="button" hidden>Pause</button>
+    </nav>
+  </header>
+
+  <section id="entry" class="flight-deck" aria-labelledby="course">
+    <div class="brief-panel">
+      <button id="open-atlas" class="atlas-return" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg>Kursauswahl</button>
+      <p class="deck-eyebrow" id="course-type">Offenes Alpental · Fiktive Landschaft</p>
+      <h1 id="course"><span id="course-name">Silbergrat</span></h1>
+      <p id="brief">Folge dem offenen Alpental. Richte dich früh auf das nächste Tor aus.</p>
+      <div class="brief-metrics" aria-label="Kursdaten">
+        <div class="brief-metric"><small id="length-caption">Kurslänge</small><strong id="course-length">2,2 km</strong></div>
+        <div class="brief-metric" id="line-start-field" hidden><small>Absprung</small><strong id="line-start"></strong></div>
+        <div class="brief-metric" id="gate-count-field"><small>Tore</small><strong id="course-gates">11</strong></div>
+      </div>
+      <button id="open-flight-plan" class="plan-summary" aria-haspopup="dialog" type="button"><span class="plan-title">Flug anpassen</span><span id="plan-summary-value">Torflug · Einsteiger</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h6m4 0h4M3 14h2m4 0h8"/><circle cx="11" cy="6" r="2"/><circle cx="7" cy="14" r="2"/></svg></button>
+      <div class="actions"><button id="launch" class="primary" type="button" disabled>Flug starten</button><button id="vr" class="glass" type="button" hidden disabled><span class="visor" aria-hidden="true"></span>In VR fliegen</button></div>
+      <div class="entry-secondary">
+        <span id="geo-info"><a class="text-action" href="kursinfo.html?kurs=silbergrat">Kursinfo</a></span>
+        <a class="text-action" href="about.html">Über Gratflug &amp; Kontakt</a>
+        <button id="entry-discoveries" class="text-action" type="button" aria-haspopup="dialog" hidden>Entdeckungen</button>
+      </div>
+      <p class="comfort"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M8.7 3.7a1.5 1.5 0 0 1 2.6 0l6.1 11A1.5 1.5 0 0 1 16.1 17H3.9a1.5 1.5 0 0 1-1.3-2.3zM10 7v4m0 2.8v.3"/></svg><span>Starte in VR im Sitzen. Der Flug kann Schwindel auslösen. Pausiere bei Unwohlsein.</span></p>
+    </div>
+  </section>
+
+  <section id="instruments" aria-label="Fluginstrumente" hidden>
+    <div><small>Tempo</small><p><strong id="speed">0</strong><span>km/h</span></p></div>
+    <div><small>Höhe über Grund</small><p><strong id="height">0</strong><span>m</span></p></div>
+    <div><small id="instrument-label">Tore</small><p><strong id="hits">0</strong><span id="total">/ 11</span></p></div>
+  </section>
+  <div id="gate" hidden><span id="gate-dir" aria-hidden="true"></span><span id="gate-label"></span></div>
+  <button type="button" id="canopy-action" class="glass" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M2 10a10 8 0 0 1 20 0c-2-1.5-4-1.5-6 0-2-1.5-6-1.5-8 0-2-1.5-4-1.5-6 0Zm0 0 9 9m11-9-9 9M8 10l4 9 4-9"/><circle cx="12" cy="20" r="1.4"/></svg><span id="canopy-label">Schirm ziehen</span></button>
+  <div id="touchpad" aria-label="Flugsteuerung, zum Lenken ziehen" hidden><span></span></div>
+  <div class="foot"><span class="route-name"><i></i><span id="route-name">Silbergrat</span></span><div class="progress" role="progressbar" aria-label="Flugstrecke" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress"></div></div><span id="distance">Start</span><a id="geo-credit" href="streckendaten.html" target="_blank" rel="noopener" aria-label="Geodaten und Quellen für Mürrenfluh" hidden>© swisstopo · BAV</a></div>
+  <div id="course-loading" role="status" hidden>Gelände und Luftbilder werden geladen …</div>
+  <div id="notice" role="status" hidden></div><div id="flight-status" class="sr" aria-live="polite"></div>
+
+  <section id="overlay" hidden aria-labelledby="result-title">
+    <div class="overlay-card">
+      <p class="overline"><i></i><span id="result-course">Silbergrat</span></p>
+      <h2 id="result-title"></h2><p id="result-stats" hidden></p><p id="result-text"></p><section id="result-passages" aria-label="Brückendurchflüge" hidden></section><p id="new-discovery" hidden></p>
+      <div class="actions"><button id="resume" class="primary" type="button"></button><button id="watch-replay" class="glass" type="button" hidden>Meinen Flug ansehen</button><button id="next-course" class="glass" type="button" hidden>Nächster Kurs</button><button id="retry" class="glass" type="button">Erneut fliegen</button><button id="vr-resume" class="glass" type="button" hidden>In VR fliegen</button></div>
+      <div class="result-links"><button id="result-discoveries" class="text-action" type="button" aria-haspopup="dialog" hidden>Entdeckungen</button><button id="to-start" class="text-action" type="button">Kursauswahl</button><button id="pause-settings" class="text-action" type="button" aria-haspopup="dialog">Einstellungen</button><button id="pause-guide" class="text-action" type="button" aria-haspopup="dialog">Anleitung</button></div>
+    </div>
+  </section>
+
+  <section id="replay-controls" aria-labelledby="replay-heading" hidden>
+    <div class="replay-heading">
+      <h2 id="replay-heading">Dein Replay</h2>
+      <span class="replay-clock" role="timer" aria-label="Wiedergabezeit" aria-live="off"><span id="replay-time">0:00</span> / <span id="replay-duration">0:00</span></span>
+      <button id="replay-exit" type="button">Zur Auswertung</button>
+    </div>
+    <div class="replay-actions">
+      <button id="replay-toggle" type="button">Pause</button>
+      <input id="replay-position" type="range" min="0" max="0" step="any" value="0" aria-label="Zeitpunkt im Replay">
+      <label id="replay-camera-picker" class="replay-camera-picker"><span>Kamera</span><select id="replay-view"></select></label>
+    </div>
+    <p id="replay-shot" role="status" aria-atomic="true" hidden><span>Aktuelle Perspektive</span> <strong id="replay-shot-label"></strong></p>
+    <button id="replay-passage" type="button" hidden>Zur Passage</button>
+    <details id="replay-orbit" hidden>
+      <summary><strong>Orbit steuern</strong><span>Im Bild ziehen</span></summary>
+      <p id="replay-orbit-guide">Ziehe im Bild, um die Kamera zu drehen. Zoome mit dem Mausrad oder zwei Fingern. Im Bildfeld drehen die Pfeiltasten die Kamera. Mit + und − stellst du den Abstand ein.</p>
+      <p id="replay-orbit-values"></p>
+      <div class="orbit-steps" role="group" aria-label="Orbit schrittweise einstellen">
+        <button type="button" data-orbit-step="left" aria-label="Kamera nach links drehen">Links</button>
+        <button type="button" data-orbit-step="right" aria-label="Kamera nach rechts drehen">Rechts</button>
+        <button type="button" data-orbit-step="up" aria-label="Kamera anheben">Höher</button>
+        <button type="button" data-orbit-step="down" aria-label="Kamera absenken">Tiefer</button>
+        <button type="button" data-orbit-step="near" aria-label="Abstand verringern">Näher</button>
+        <button type="button" data-orbit-step="far" aria-label="Abstand vergrößern">Weiter weg</button>
+      </div>
+    </details>
+  </section>
+
+  <dialog id="course-atlas" aria-labelledby="atlas-title">
+    <div class="atlas-head dialog-head"><h2 id="atlas-title">Kursauswahl</h2><button id="atlas-close" class="close" type="button" aria-label="Zurück zum Flugbriefing">×</button></div>
+    <fieldset class="atlas-grid" id="course-select" disabled><legend class="sr">Landschaft auswählen</legend></fieldset>
+    <footer class="atlas-footer"><span id="atlas-selection" aria-live="polite"></span><button class="primary" id="atlas-confirm" type="button">Zum Flugbriefing</button></footer>
+  </dialog>
+  <dialog id="flight-plan" aria-labelledby="plan-heading">
+    <div class="dialog-head"><h2 id="plan-heading">Flug anpassen</h2><button id="plan-close" class="close" type="button" aria-label="Zurück zum Flugbriefing">×</button></div>
+    <div class="plan-body">
+      <fieldset id="flight-picker"><legend>Flugart</legend>
+      <div class="activity-choice" aria-label="Flugart">
+        <label><input type="radio" name="activity" id="activity-gates" value="gates" checked><span>Torflug</span></label>
+        <label><input type="radio" name="activity" id="activity-free" value="free"><span>Freiflug</span></label>
+      </div>
+      <label id="exit-field" class="flight-option" hidden><small id="exit-label">Absprung</small><select id="exit-select"></select></label>
+      <label id="route-field" class="flight-option" hidden><small>Torroute</small><select id="route-select"><option value="klassisch">Klassisch</option></select></label>
+      <label id="assist-field" hidden><input id="assist-toggle" type="checkbox"><span id="assist-caption">Höhenhilfe</span></label>
+      </fieldset>
+      <fieldset class="plan-mode"><legend>Schwierigkeit <small id="plan-mode-suggestion" hidden></small></legend><div id="plan-mode-options" class="choice-row mode-options"></div></fieldset>
+      <p id="mode-hint" hidden></p>
+    </div>
+    <footer><button id="plan-done" class="primary" type="button">Zum Flugbriefing</button></footer>
+  </dialog>
+  <dialog id="exit-panel" aria-labelledby="exit-heading">
+    <div class="dialog-head"><h2 id="exit-heading">Flug beenden?</h2></div>
+    <p id="exit-copy">Dein aktueller Flug endet. Danach kannst du einen Kurs wählen.</p>
+    <footer><button id="cancel-exit" class="primary" type="button" autofocus>In der Pause bleiben</button><button id="confirm-exit" class="glass" type="button">Flug beenden</button></footer>
+  </dialog>
+  <dialog id="discovery-panel" aria-labelledby="discovery-heading">
+    <div class="dialog-head"><h2 id="discovery-heading">Entdeckungen</h2><button id="discovery-close" class="close" type="button" aria-label="Karte schließen">×</button></div>
+    <div class="discovery-body">
+      <p id="discovery-course"></p>
+      <select id="discovery-select" aria-label="Ort auf der Karte" hidden></select>
+      <canvas id="discovery-map" role="img" aria-label="Fluglinie und Rauchstandort"></canvas>
+      <div class="discovery-labels"><span id="discovery-type"></span><span id="discovery-status"></span></div>
+      <h3 id="discovery-name"></h3><p id="discovery-hint"></p>
+      <p id="discovery-exit"></p>
+      <button id="discovery-replay" class="primary" type="button">Am passenden Absprung starten</button>
+    </div>
+  </dialog>
+  <dialog id="guide" aria-labelledby="menu-heading" data-page="settings">
+    <div class="dialog-head"><h2 id="menu-heading">Einstellungen</h2><button class="close" id="menu-close" type="button" aria-label="Menü schließen"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="m5 5 10 10m0-10L5 15"/></svg></button></div>
+    <div class="page-tabs" role="tablist" aria-label="Menübereich">
+      <button id="tab-settings" role="tab" aria-controls="menu-settings" aria-selected="true" data-page="settings">Flugfeedback</button>
+      <button id="tab-camera" role="tab" aria-controls="menu-camera" aria-selected="false" tabindex="-1" data-page="camera">Kamera</button>
+      <button id="tab-tutorial" role="tab" aria-controls="menu-tutorial" aria-selected="false" tabindex="-1" data-page="tutorial" hidden>Anleitung</button>
+    </div>
+    <section class="menu-page" id="menu-settings" role="tabpanel" aria-labelledby="tab-settings">
+      <fieldset id="paused-mode" class="field-group" hidden><legend>Schwierigkeit</legend>
+        <div id="mode-options" class="choice-row mode-options"></div>
+      </fieldset>
+      <fieldset class="field-group feedback-options"><legend>Flugfeedback</legend>
+        <label><span><strong>Ton</strong><small>Fahrtwind, Manöver und Bodenkontakt</small></span><input type="checkbox" data-pref="sound" role="switch"></label>
+        <label id="smoke-settings" hidden><span><strong>Rauchzeichen</strong><small>Besondere Fluglinien im Freiflug markieren</small></span><input type="checkbox" data-pref="smokeEnabled" role="switch"></label>
+        <label><span><strong>Vibration</strong><small>Auf kompatiblen Controllern</small></span><input type="checkbox" data-pref="haptics" role="switch"></label>
+      </fieldset>
+    </section>
+    <section class="menu-page" id="menu-camera" role="tabpanel" aria-labelledby="tab-camera" hidden>
+      <fieldset class="field-group"><legend>Ansicht</legend><div class="choice-row view-options">
+        <label><input type="radio" name="camera-view" value="first" data-pref="view"><span>Ego</span></label>
+        <label><input type="radio" name="camera-view" value="chase" data-pref="view"><span>Verfolger</span></label>
+      </div></fieldset>
+      <p class="field-hint" id="camera-hint">Wähle „Verfolger“, um die Kamera am Piloten auszurichten.</p>
+      <fieldset id="camera-controls" class="camera-sliders"><legend class="sr">Verfolgerkamera einstellen</legend>
+        <label for="camera-distance">Längsposition <output id="camera-distance-output" for="camera-distance"></output></label><input id="camera-distance" type="range" data-pref="distance" min="-3" max="6" step="0.1" value="-0.1" aria-label="Kameraposition vor oder hinter der Figur">
+        <label for="camera-height">Höhe <output id="camera-height-output" for="camera-height"></output></label><input id="camera-height" type="range" data-pref="height" min="0.3" max="3" step="0.1" value="0.4" aria-label="Kamerahöhe">
+        <label for="camera-side">Seitlich <output id="camera-side-output" for="camera-side"></output></label><input id="camera-side" type="range" data-pref="side" min="-1.5" max="1.5" step="0.1" aria-label="Seitlicher Kameraversatz">
+        <label for="pilot-transparency">Figurentransparenz <output id="pilot-transparency-output" for="pilot-transparency"></output></label><input id="pilot-transparency" type="range" data-pref="pilotTransparency" min="0" max="100" step="25">
+        <button id="reset-camera" class="text-action" type="button">Kamera und Figur zurücksetzen</button>
+      </fieldset>
+    </section>
+    <section class="menu-page" id="menu-tutorial" role="tabpanel" aria-labelledby="tab-tutorial" hidden>
+      <fieldset class="field-group"><legend class="sr">Eingabegerät</legend><div class="choice-row tutorial-devices">
+        <label><input type="radio" name="tutorial-device" value="quest" checked><span>Quest</span></label>
+        <label><input type="radio" name="tutorial-device" value="keyboard"><span>Tastatur</span></label>
+        <label><input type="radio" name="tutorial-device" value="touch"><span>Touch</span></label>
+      </div></fieldset>
+      <ol id="tutorial-steps"></ol>
+      <p id="tutorial-canopy"></p>
+      <p class="tutorial-comfort" id="tutorial-comfort">Starte in VR im Sitzen. Fliegen kann Schwindel oder Übelkeit auslösen. Pausiere bei Unwohlsein.</p>
+    </section>
+    <footer><a class="text-action" href="about.html">Über Gratflug &amp; Kontakt</a><button id="menu-done" class="primary" type="button">Zurück</button></footer>
+  </dialog>
+  <noscript>Dieses 3D-Spiel benötigt JavaScript und WebGL.</noscript>
+</main>
+<script type="module" src="app.mjs"></script>
+</body>
+</html>

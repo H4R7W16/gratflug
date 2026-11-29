@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10252b"><title>Oeschinensee · Kursinfo | Gratflug</title>
+  <link rel="stylesheet" href="streckendaten.css"><link rel="icon" href="data:,">
+</head>
+<body>
+<a href="#fluglinie" class="skip">Zur Fluglinie springen</a>
+<main data-course="oeschinensee">
+  <nav aria-label="Kursnavigation"><div class="mast"><div class="wordmark"><svg viewBox="0 0 52 36" aria-hidden="true"><path d="M1 33 21 2l11 17 5-7 14 21H34L21 15 9 33z" fill="currentColor"/></svg><span>GRATFLUG</span></div><span class="page-name">Kursinfo</span></div>
+    <a id="back-to-course" class="return" href="./?kurs=oeschinensee"><span>Zum Flugbriefing</span></a>
+  </nav>
+  <header>
+    <p class="place"><span data-guide="place">Kandersteg · Berner Oberland</span><span aria-hidden="true">/</span><span data-guide="kind">Reales Gelände</span></p>
+    <h1>Oeschinensee</h1>
+    <p class="intro" data-guide="brief">Zieh in einem weiten Bogen über den See und lande am Westufer.</p>
+    <dl class="metrics"><div><dt>Kurslänge</dt><dd data-length>…</dd></div><div><dt>Wertungstore</dt><dd data-gates>…</dd></div></dl>
+  </header>
+  <section aria-labelledby="fluglinie">
+    <h2 id="fluglinie">Fluglinie</h2><p data-guide="line"></p>
+    <figure><h3>Höhenprofil der Außenlinie</h3>
+      <canvas id="profile" width="840" height="284" aria-label="Fluglinie vom Luftstart über Oberbärgli bis zum Zielring vor dem Westufer"></canvas>
+      <div class="legend"><span><i class="key-ground" aria-hidden="true"></i>Gelände und Wasser</span><span><i class="key-flight" aria-hidden="true"></i>Fluglinie</span><span><i class="key-pin" aria-hidden="true"></i>Deine Position</span></div>
+      <figcaption data-guide="caption"></figcaption>
+      <div class="controls"><label for="profile-distance">Position auf der Fluglinie</label><input id="profile-distance" type="range" min="0" max="100" step="1" value="0" disabled><output id="profile-readout" for="profile-distance" aria-live="polite">Streckendaten werden geladen …</output></div>
+    </figure>
+  </section>
+  <section aria-labelledby="flugtipp" class="tip"><h2 id="flugtipp">Flugtipp</h2><p data-guide="tip"></p></section>
+  <section aria-labelledby="herkunft" class="sources"><h2 id="herkunft">Herkunft der Landschaft</h2><p data-guide="origin"></p>
+    <dl><dt>Gelände</dt><dd>Der Kurs nutzt swissALTI³D mit 4 m spielinterner Rasterweite aus den 2-m-Kacheln von 2025. Die SWISSIMAGE-Luftbilder von 2024 zeigen die Felsstufe mit 25 cm und die Landewiese am Westufer mit 37,5 cm pro Bildpunkt. Die Originalaufnahmen haben 10 cm Auflösung (© swisstopo). Die Felsoberfläche im Nahflug nutzt außerdem <a href="https://polyhaven.com/a/cliff_side">Cliff Side von Poly Haven</a> (CC0). <a href="https://www.swisstopo.admin.ch/de/hoehenmodell-swissalti3d">swissALTI³D</a> · <a href="https://www.swisstopo.admin.ch/de/orthobilder-swissimage-10-cm">SWISSIMAGE</a></dd>
+    <dt>See und Landewiese</dt><dd>Das Spiel setzt den Seespiegel auf 1.574,9 m LN02. Zwei orange-weiße Flaggen markieren den Landekreis auf einer offenen Wiese am Westufer. Die beiden Gebäudegruppen am Uferweg folgen den im Luftbild erkennbaren Grundrissen. Höhen und Fassaden sind angenähert.</dd></dl>
+  </section>
+  <footer>Geodaten © swisstopo · Landeskoordinaten LV95 · Höhen in Metern über Meer (LN02)<br>Ferngelände DHM25/200 © swisstopo · Fernbild enthält Material © (2016–2018) Planet. All rights reserved.</footer>
+</main>
+<script type="module" src="kursinfo.mjs"></script>
+<script type="module" src="streckendaten.mjs"></script>
+</body>
+</html>
