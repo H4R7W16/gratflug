@@ -3,6 +3,41 @@ import assert from 'node:assert/strict';
 import * as THREE from '../docs/vendor/three.module.js';
 import {createPilot,pilotRigPoint} from '../docs/pilot.mjs';
 
+test('the soles face the rear camera from above in wing flight and face down under the canopy',()=>{
+  const pilot=createPilot(),cloth=pilot.mesh.getObjectByName('Wingsuit');
+  const {index,attributes:{color}}=cloth.geometry;
+  function facing(hex){
+    const paint=new THREE.Color(hex), triangle=new THREE.Vector3();
+    const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
+    const sum=new THREE.Vector3();
+    const tinted=i=>Math.abs(color.getX(i)-paint.r)<1e-6 && Math.abs(color.getY(i)-paint.g)<1e-6 && Math.abs(color.getZ(i)-paint.b)<1e-6;
+    for(let i=0;i<index.count;i+=3){
+      const [j,k,l]=[index.getX(i),index.getX(i+1),index.getX(i+2)];
+      if(![j,k,l].every(tinted))continue;
+      cloth.getVertexPosition(j,a);
+      cloth.getVertexPosition(k,b);
+      cloth.getVertexPosition(l,c);
+      sum.add(triangle.crossVectors(b.sub(a),c.sub(a)));
+    }
+    assert.ok(sum.lengthSq()>1e-10,'shoe surface was not found');
+    return sum.applyEuler(cloth.rotation).normalize().y;
+  }
+  pilot.update({phase:'flying',pitch:0,roll:0});
+  assert.ok(facing('#414b4c')>.65,'sole needs to face up in wing flight');
+  assert.ok(facing('#718081')<-.55,'laces belong on the opposite side');
+  pilot.update({phase:'canopy',pitch:0,roll:0,canopy:{open:1}});
+  assert.ok(facing('#414b4c')<-.65,'sole needs to point down beneath the canopy');
+  assert.ok(facing('#718081')>.55,'laces need to be on top of the suspended shoe');
+});
+
+test('the untracked helmet looks forward while the pilot hangs upright',()=>{
+  const pilot=createPilot(),helmet=pilot.mesh.getObjectByName('Wingsuit-Helm');
+  pilot.update({phase:'canopy',pitch:-.38,roll:.34,canopy:{open:1}});
+  const gaze=new THREE.Vector3(0,0,-1).applyQuaternion(helmet.quaternion);
+  assert.ok(gaze.z<-.96 && Math.abs(gaze.y)<.25,'the resting gaze needs to stay near the horizon');
+});
+
+
 test('the chase pilot uses two physically lit surfaces and independent arm articulation',()=>{
   const {mesh,update}=createPilot(),cloth=mesh.children[0];
   assert.equal(mesh.children.length,2);
@@ -11,12 +46,12 @@ test('the chase pilot uses two physically lit surfaces and independent arm artic
   assert.ok(helmet.material.isMeshStandardMaterial);
   assert.ok((cloth.geometry.index.count+helmet.geometry.index.count)/3<8000);
   for(const group of ['position','normal']){
-    assert.equal(cloth.geometry.morphAttributes[group].length,7);
+    assert.equal(cloth.geometry.morphAttributes[group].length,8);
     for(const a of cloth.geometry.morphAttributes[group])assert.ok(a.array.every(Number.isFinite));
   }
   update({phase:'flying',pitch:-.2,roll:.15},{leftOpen:.9,rightOpen:.2,leftRise:.4,rightRise:-.35,leftSweep:.8,rightSweep:-.7});
   assert.ok(Math.abs(cloth.morphTargetInfluences[0]-.1)<1e-10);
-  assert.deepEqual(cloth.morphTargetInfluences.slice(1),[.8,.4,-.35,0,.8,-.7]);
+  assert.deepEqual(cloth.morphTargetInfluences.slice(1),[.8,.4,-.35,0,.8,-.7,0]);
 });
 
 test('helmet coverage follows suit coverage and both draws skip the fully hidden pilot', () => {
@@ -57,8 +92,7 @@ test('the visor pitches one-for-one around the moving neck, independent of torso
     f.canopy={open:canopy};
     pilot.update(f,{});
     const body=bodyVertex.clone().applyQuaternion(cloth.quaternion);
-    const desktop=helmet.quaternion.clone();
-    assert.ok(desktop.angleTo(cloth.quaternion)<1e-6);
+    if(canopy===0)assert.ok(helmet.quaternion.angleTo(cloth.quaternion)<1e-6);
     joint.copy(helmet.position);
     let prior=null;
     for(const pitch of [-41,-18,0,24,48]){
@@ -101,7 +135,8 @@ test('combined physical pitch and ear-to-shoulder roll remain one-for-one across
       assert.ok(Math.abs(measuredRoll-roll)<1e-7);
     }
     pilot.update(f,{});
-    assert.ok(helmet.quaternion.angleTo(cloth.quaternion)<1e-7);
+    if(open===0)assert.ok(helmet.quaternion.angleTo(cloth.quaternion)<1e-7);
+    else assert.ok(Math.abs(helmet.rotation.x)<.25);
   }
 });
 

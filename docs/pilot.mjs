@@ -38,15 +38,35 @@ function smoothCurve(points,t) {
   return lerp(points[i],points[i+1],w);
 }
 
+function hangLeg(x,z,out) {
+  const t=clamp((z-.14)/.72,0,1);
+  return out.set(-x*.57*t,-.13*Math.sin(Math.PI*t)+.035*t,-.045*t);
+}
+
+// Boots point back in the wing posture. Under a loaded harness the ankle
+// flexes so the forefoot points forward and the outsole faces the ground.
+function hangFoot(p,full,midCorrection){
+  const ankleZ=.814,ankleY=.014;
+  const flex=smoothstep(p.z,.778,.868);
+  full.lerp(hangLeg(Math.sign(p.x)*.242,ankleZ,midCorrection),flex);
+  const y=p.y-ankleY,z=p.z-ankleZ;
+  const angle=1.59*flex;
+  const endY=(Math.cos(angle)-1)*y-Math.sin(angle)*z;
+  const endZ=Math.sin(angle)*y+(Math.cos(angle)-1)*z;
+  const halfY=(Math.cos(angle/2)-1)*y-Math.sin(angle/2)*z;
+  const halfZ=Math.sin(angle/2)*y+(Math.cos(angle/2)-1)*z;
+  full.y+=endY;
+  full.z+=endZ;
+  midCorrection.set(0,halfY-endY*.5,halfZ-endZ*.5);
+}
+
 // Deform a cross section around the arm's own centre line, preserving the fitted
 // glove and sleeve radius. The aft fabric folds toward that sleeve when the wing closes.
-function offsets(p,region,targets=Array.from({length:7},()=>v(0,0,0))) {
-  const x=Math.abs(p.x),sign=Math.sign(p.x), isWing=region==='wing',isArm=isWing||region==='arm',isLeg=region==='leg';
+function offsets(p,region,targets=Array.from({length:8},()=>v(0,0,0))) {
+  const x=Math.abs(p.x),sign=Math.sign(p.x), isWing=region==='wing',isArm=isWing||region==='arm';
   for(const target of targets)target.set(0,0,0);
-  if(isLeg){
-    const t=clamp((p.z-.14)/.72,0,1);
-    targets[4].set(-p.x*.57*t,-.13*Math.sin(Math.PI*t)+.035*t,-.045*t);
-  }
+  if(region==='leg'||region==='foot')hangLeg(p.x,p.z,targets[4]);
+  if(region==='foot')hangFoot(p,targets[4],targets[7]);
   if(!isArm)return targets;
   const r=clamp((x-.16)/(.86-.16),0,1);
   const centerZ=smoothCurve([-.365,-.321,-.207,-.149,-.073],r);
@@ -119,7 +139,7 @@ const helmetCoverage = .35;
 
 function geometryBuffers(withMorphs) {
   return {pos:[],col:[],uvs:[],surface:[],indices:[],smoothIds:[],smoothMap:new Map(),points:new Map(),
-    morph:withMorphs ? Array.from({length:7},()=>[]) : null};
+    morph:withMorphs ? Array.from({length:8},()=>[]) : null};
 }
 
 function pilotGeometries(){
@@ -315,6 +335,7 @@ function pilotGeometries(){
       if(!circ)return;
       return {tex:ps.map((p,i)=>uv(5,circ[i],(p.z-.123)/.695))};
     }});
+    region='foot';
     // The gaiter follows the ankle into a narrow flight shoe. The sole
     // stays low over the instep and rounds into the off-centre toe box.
     const boot=[
@@ -332,12 +353,13 @@ function pilotGeometries(){
       const mid=lerp(first[1],last[1],t), breadth=lerp(first[2],last[2],t);
       const top=lerp(first[3],last[3],t), bottom=lerp(first[4],last[4],t);
       const sin=Math.sin(a),cos=Math.cos(a),edge=lerp(bottom,top,.36);
-      const insole=cos<0?.12*Math.exp(-Math.pow((z-.861)/.027,2)):0;
-      const arch=1-insole;
-      const x=mid+(breadth*arch+gap)*signedPow(cos,.89);
+      const arch=1-(cos>0?.12*Math.exp(-Math.pow((z-.861)/.027,2)):0);
+      const instep=smoothstep(z,.797,.915);
+      const x=(breadth*arch*lerp(1,.89,instep)+gap)*signedPow(cos,.89);
       const y=sin>0?lerp(edge,top+gap,sin**.9):lerp(edge,bottom-gap,(-sin)**.46);
       const toeRoll=.011*smoothstep(z,.935,1.012)*Math.abs(cos)**1.4;
-      return v(sign*x,y,z+.065*(y-edge)-toeRoll);
+      // Plantar flexion presents the underside of the shoe to the sky.
+      return v(sign*(mid-x),edge-(y-edge)*lerp(1,.77,instep),z+.065*(y-edge)-toeRoll);
     }
     function shoePanel(z,a){
       const angle=Math.sin(a);
@@ -369,12 +391,18 @@ function pilotGeometries(){
       quad(shoeAt(z,a,.003),shoeAt(z,a+.30,.003),shoeAt(z+.010,a+.27,.003),
         shoeAt(z+.010,a+.035,.003),sole,'#414b4c',undefined,sign<0);
     }
-    // The upper has a narrow folded seam rather than bulky exposed laces.
-    for(const [a,b,z] of [[.17,.42,.872],[2.72,2.97,.872],[.26,.45,.925],[2.69,2.88,.925]]){
+    // Sample the instep across the curved upper so the laces stay above it.
+    for(const [z,skew] of [[.881,.008],[.902,-.008],[.924,.008]]){
       part++;
-      quad(shoeAt(z,a,.0022),shoeAt(z,b,.0022),shoeAt(z+.005,b,.0022),shoeAt(z+.005,a,.0022),
-        tape,'#785546',undefined,sign<0);
+      for(let i=0;i<3;i++){
+        const u=i/3,next=(i+1)/3;
+        const a=lerp(1.07,Math.PI-1.07,u),b=lerp(1.07,Math.PI-1.07,next);
+        const start=z+skew*u,end=z+skew*next;
+        quad(shoeAt(start,a,.0041),shoeAt(end,b,.0041),shoeAt(end+.0038,b,.0041),
+          shoeAt(start+.0038,a,.0041),tape,'#718081',undefined,sign<0);
+      }
     }
+    region='leg';
     function tail(u,t){
       const x=(.085+.159*t)*u;
       const y=-.063+.086*t+.025*Math.sin(Math.PI*t)*(1-u*u)
@@ -458,10 +486,19 @@ function finishGeometry({pos,col,uvs,surface,indices,morph,smoothIds,smoothMap})
   if(morph){
     geometry.morphTargetsRelative=true;
     geometry.morphAttributes.position=morph.map(d=>attribute(d,3));
-    geometry.morphAttributes.normal=morph.map(d=>{const n=normals(d);return attribute(n.map((n,i)=>n-normal[i]),3);});
+    const seatNormals=normals(morph[4]);
+    geometry.morphAttributes.normal=morph.map((delta,target)=>{
+      if(target===7){
+        const half=normals(delta.map((d,i)=>d+.5*morph[4][i]));
+        return attribute(half.map((n,i)=>n-.5*(seatNormals[i]+normal[i])),3);
+      }
+      const pose=target===4?seatNormals:normals(delta);
+      return attribute(pose.map((n,i)=>n-normal[i]),3);
+    });
     geometry.boundingSphere=new THREE.Sphere(v(0,0,.08),1.38);
   }else{
     geometry.translate(-neckPivot.x,-neckPivot.y,-neckPivot.z);
+    geometry.scale(.93,.92,.94);
     geometry.computeBoundingSphere();
   }
   return geometry;
@@ -543,12 +580,16 @@ export function createPilot(){
     setArmMorphs(p,wings,0,h,.55);
     setArmMorphs(p,wings,1,h,.55);
     p[4]=h;
+    // A midpoint correction keeps the ankle curve rounded between the two poses.
+    p[7]=4*h*(1-h);
     cloth.rotation.copy(poseAngles(flight,h));
     // The joint travels with the shoulders. Resolve the physical gaze in the
     // rig's heading frame, so torso pitch and bank cannot scale the head motion.
     helmet.position.copy(neckPivot).applyQuaternion(cloth.quaternion);
     helmet.rotation.copy(cloth.rotation);
-    if(Number.isFinite(wings?.headPitchDegrees))helmet.rotation.x=THREE.MathUtils.degToRad(wings.headPitchDegrees);
+    const restingPitch=lerp(cloth.rotation.x,-.09,h);
+    helmet.rotation.x=Number.isFinite(wings?.headPitchDegrees)
+      ? THREE.MathUtils.degToRad(wings.headPitchDegrees) : restingPitch;
     if(Number.isFinite(wings?.headRollDegrees))helmet.rotation.z=-THREE.MathUtils.degToRad(wings.headRollDegrees);
   }
   function setVisibility(inView, transparency, outsideSuit=false) {

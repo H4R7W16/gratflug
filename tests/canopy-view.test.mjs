@@ -126,7 +126,7 @@ test('the rear chase view shows the canopy above a suspended pilot', () => {
   pilot.update(flight, {leftOpen: 0, rightOpen: 0});
   const cloth = pilot.mesh.children[0];
   assert.ok(cloth.rotation.x > 1.3);
-  assert.deepEqual(cloth.morphTargetInfluences, [0, 0, 0, 0, 1, 0, 0]);
+  assert.deepEqual(cloth.morphTargetInfluences, [0, 0, 0, 0, 1, 0, 0, 0]);
   pilot.update({phase: 'ready'});
   assert.equal(cloth.rotation.x, 0);
   assert.equal(cloth.morphTargetInfluences[4], 0);
